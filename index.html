@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="tr">
 <head>
@@ -39,7 +40,7 @@
             overflow: hidden;
         }
 
-        /* GİRİŞ EKRANI */
+        /* 1. GİRİŞ EKRANI */
         #loginScreen {
             position: fixed;
             top: 0; left: 0; right: 0; bottom: 0;
@@ -108,7 +109,7 @@
             text-decoration: underline;
         }
 
-        /* NOT GİRİŞ MASASI */
+        /* 2. NOT GİRİŞ MASASI */
         .header {
             background: linear-gradient(135deg, #1e1e1e 0%, #0d0d0d 100%);
             border-bottom: 1px solid #2a2a2a;
@@ -234,9 +235,11 @@
         
         .student-list-scroll { overflow-y: auto; margin: 8px 0; display: flex; flex-direction: column; gap: 6px; padding-right: 3px; }
         .student-item { background: #252528; border: 1px solid #333; border-radius: 7px; padding: 8px 10px; display: flex; justify-content: space-between; align-items: center; cursor: pointer; }
+        
         .student-item.graded { background: #143522; border: 1px solid #2ea043; }
         .student-item.graded .st-name { color: #2ea043; font-weight: bold; }
         .student-item.graded .st-badge { background: #2ea043; color: #121212; font-weight: 900; }
+        
         .student-item .st-no { font-size: 10px; color: #aaa; }
         .student-item .st-name { font-size: 13px; color: #fff; }
         .student-item .st-badge { background: #333; color: #bbb; font-size: 10.5px; padding: 2px 7px; border-radius: 10px; font-weight: bold; }
@@ -336,13 +339,13 @@
         </div>
     </div>
 
-    <!-- ŞUBE DEĞİŞTİRME PENCERESİ -->
+    <!-- ŞUBE SEÇİM MODAL -->
     <div class="modal" id="courseModal">
         <div class="modal-content">
             <h3>📐 Şube Seçimi</h3>
-            <p style="font-size:11px; color:#aaa; margin-bottom:12px; text-align:center;">Okumak istediğiniz şubeyi seçiniz:</p>
+            <p style="font-size:11px; color:#aaa; margin-bottom:12px; text-align:center;">Hangi sınıfın notlarını okuyorsanız seçiniz:</p>
             
-            <div id="branchButtonsContainer" style="display:flex; flex-direction:column; gap:8px; margin-bottom:12px;"></div>
+            <div id="branchButtonsContainer" style="display:flex; flex-direction:column; gap:6px; margin-bottom:12px;"></div>
 
             <button class="modal-btn" style="background:#333; color:#fff;" onclick="closeCourseModal()">Kapat</button>
         </div>
@@ -376,6 +379,7 @@
         let currentCourse = "Matematik";
         let currentBranch = "9-A";
         let currentExam = "1. Dönem 1. Ortak Yazılı";
+        let allBranchesData = {}; // Masaüstünden gelen tüm şubeleri tutar
 
         async function handleLogin() {
             const user = document.getElementById("loginUser").value.trim();
@@ -401,13 +405,13 @@
                 
                 const csvData = await response.text();
                 const lines = csvData.trim().split("\n");
-                const headers = lines[0].split(",").map(h => h.trim().toLowerCase().replace(/"/g, "").replace(/\r/g, ""));
+                const headers = lines[0].split(",").map(h => h.trim().toLowerCase().replace(/"/g, ""));
 
                 let onay = false;
                 let ogretmenAdi = user;
 
                 for (let i = 1; i < lines.length; i++) {
-                    const row = lines[i].split(",").map(c => c.trim().replace(/"/g, "").replace(/\r/g, ""));
+                    const row = lines[i].split(",").map(c => c.trim().replace(/"/g, ""));
                     let rowData = {};
                     headers.forEach((h, idx) => rowData[h] = row[idx]);
 
@@ -443,7 +447,7 @@
             document.getElementById("teacherBadge").innerText = teacherName.toUpperCase();
             document.getElementById("loginScreen").style.display = "none";
             loadCourseData();
-            fetchSetupFromDesktop(true); // Açılışta masaüstü kurulumunu kontrol et
+            fetchSetupFromDesktop(true);
             renderUI();
         }
 
@@ -465,129 +469,97 @@
             if (savedSession) loginSuccess(savedSession, savedRawUser || "arslanoglu");
         });
 
-        // 🔴 MASAÜSTÜNDEN KURULUMU ÇEKEN KESİN KOD
+        // 🔴 MASAÜSTÜNDEN BOYUT SINIRINA TAKILMADAN DOSYA EKLİ VERİ ÇEKME MOTORU
         async function fetchSetupFromDesktop(silent = false) {
-            const btn = document.querySelector(".btn-download");
-            if (btn) { btn.innerText = "İndiriliyor... ⏳"; btn.disabled = true; }
-
             const topic = "arslanoglu_setup_" + currentActiveUser;
             try {
                 const res = await fetch(`https://ntfy.sh/${topic}/json?poll=1`, { cache: "no-store" });
-                if (!res.ok) throw new Error("Ağ yanıt vermedi");
+                if (!res.ok) return;
                 const txt = await res.text();
                 const lines = txt.trim().split("\n");
-                if (lines.length === 0 || lines[0] === "") throw new Error("Boş veri");
+                if (lines.length === 0 || lines[0] === "") return;
 
-                // En son kurulum paketini bul
+                const lastMsg = JSON.parse(lines[lines.length - 1]);
                 let setupData = null;
-                for (let i = lines.length - 1; i >= 0; i--) {
-                    try {
-                        const parsedMsg = JSON.parse(lines[i]);
-                        const inner = JSON.parse(parsedMsg.message);
-                        if (inner && inner.type === "setup" && inner.subeler) {
-                            setupData = inner;
-                            break;
-                        }
-                    } catch(e) {}
+
+                // 2 MB'lık Dosya eki olarak gelmişse doğrudan dosyayı indir
+                if (lastMsg.attachment && lastMsg.attachment.url) {
+                    const fileRes = await fetch(lastMsg.attachment.url);
+                    setupData = await fileRes.json();
+                } else if (lastMsg.message) {
+                    setupData = JSON.parse(lastMsg.message);
                 }
 
-                if (!setupData) throw new Error("Kurulum paketi bulunamadı");
+                if (setupData && setupData.type === "setup" && setupData.subeler) {
+                    currentCourse = setupData.ders || "Matematik";
+                    currentExam = setupData.sinav || "1. Ortak Yazılı";
+                    allBranchesData = setupData.subeler;
 
-                currentCourse = setupData.ders || "Matematik";
-                currentExam = setupData.sinav || "1. Ortak Yazılı";
-                
-                const subeListesi = Object.keys(setupData.subeler);
-                if (subeListesi.length === 0) throw new Error("Şube yok");
-                
-                currentBranch = subeListesi[0];
+                    const subeler = Object.keys(allBranchesData);
+                    currentBranch = subeler[0] || "9-A";
 
-                // Soruları no ve max formatında normalize et
-                const gelenSorular = (setupData.questions || []).map((q, idx) => ({
-                    no: q.no || q.soru_no || (idx + 1),
-                    max: q.max || q.puan || 10
-                }));
+                    switchBranch(currentBranch);
 
-                // İlk şubenin öğrencilerini al
-                const gelenOgrenciler = (setupData.subeler[currentBranch] || []).map(st => ({
-                    no: String(st.no || "").trim(),
-                    name: String(st.ad_soyad || st.name || "").trim(),
-                    scores: Array(gelenSorular.length).fill(0)
-                }));
+                    if (!silent) {
+                        alert(`🎉 BİLGİSAYARDAN YENİ KURULUM ALINDI!\n\n📚 Ders: ${currentCourse}\n🏫 Aktarılan Şubeler: ${subeler.join(", ")}\n\nŞube bazlı sorular ve öğrenci listeleri başarıyla kuruldu!`);
+                    }
+                }
+            } catch(e) {
+                if (!silent) alert("Masaüstünden henüz gönderilmiş bir sınav kurulumu bulunamadı.");
+            }
+        }
 
+        function switchBranch(branchName) {
+            currentBranch = branchName;
+            const branchInfo = allBranchesData[branchName];
+
+            if (branchInfo) {
                 examConfig = {
                     ders: currentCourse,
                     sube: currentBranch,
                     sinav: currentExam,
-                    allSubeler: setupData.subeler, // Tüm şubeleri telefonda sakla
-                    questions: gelenSorular,
-                    students: gelenOgrenciler
+                    questions: branchInfo.questions || [{ no: 1, max: 10 }, { no: 2, max: 10 }],
+                    students: (branchInfo.ogrenciler || []).map(st => ({
+                        no: st.no,
+                        name: st.ad_soyad || st.name,
+                        scores: Array((branchInfo.questions || []).length).fill(0)
+                    }))
                 };
-
-                saveToStorage();
-                currentStudentIdx = 0;
-                currentQuestionIdx = 0;
-                inputBuffer = "";
-                renderUI();
-
-                alert(`🎉 BİLGİSAYARDAN SINAV ALINDI!\n\n📚 Ders: ${currentCourse}\n🏫 Şube: ${currentBranch}\n👥 Öğrenci Sayısı: ${gelenOgrenciler.length}\n❓ Soru Sayısı: ${gelenSorular.length}\n\nNotları okumaya başlayabilirsiniz!`);
-
-            } catch(e) {
-                if (!silent) {
-                    alert("⚠️ Bilgisayardan henüz bir sınav gönderilmemiş!\n\nLütfen bilgisayardaki programdan '📲 Sınavı & Sınıfları Telefona Gönder' butonuna bastığınızdan emin olun.");
-                }
-            } finally {
-                if (btn) { btn.innerText = "📥 İndir"; btn.disabled = false; }
             }
+            saveToStorage();
+            currentStudentIdx = 0;
+            currentQuestionIdx = 0;
+            inputBuffer = "";
+            renderUI();
         }
 
-        // Şube değiştirme menüsü
         function openCourseModal() {
             const container = document.getElementById("branchButtonsContainer");
             container.innerHTML = "";
+            const subeler = Object.keys(allBranchesData);
 
-            const subeler = examConfig.allSubeler ? Object.keys(examConfig.allSubeler) : [currentBranch];
-            
-            subeler.forEach(subeAdi => {
-                const btn = document.createElement("button");
-                btn.className = "modal-btn";
-                btn.style.background = subeAdi === currentBranch ? "#238636" : "#26262a";
-                btn.style.color = "#fff";
-                btn.innerText = `🏫 ${subeAdi} Şubesine Geç`;
-                btn.onclick = () => {
-                    changeBranch(subeAdi);
-                    closeCourseModal();
-                };
-                container.appendChild(btn);
-            });
-
+            if (subeler.length === 0) {
+                container.innerHTML = "<div style='color:#888; font-size:12px;'>Masaüstünden henüz şube aktarılmadı. '9-A' aktif.</div>";
+            } else {
+                subeler.forEach(s => {
+                    const btn = document.createElement("button");
+                    btn.className = "modal-btn";
+                    btn.style.margin = "3px 0";
+                    btn.style.background = s === currentBranch ? "#d4af37" : "#26262a";
+                    btn.style.color = s === currentBranch ? "#121212" : "#fff";
+                    btn.innerText = `🏫 ${s} Şubesi`;
+                    btn.onclick = () => {
+                        switchBranch(s);
+                        closeCourseModal();
+                    };
+                    container.appendChild(btn);
+                });
+            }
             document.getElementById("courseModal").style.display = "flex";
         }
 
         function closeCourseModal() {
             document.getElementById("courseModal").style.display = "none";
-        }
-
-        function changeBranch(newBranch) {
-            currentBranch = newBranch;
-            const key = getStorageKey();
-            const saved = localStorage.getItem(key);
-
-            if (saved) {
-                try { examConfig = JSON.parse(saved); } catch(e) {}
-            } else if (examConfig.allSubeler && examConfig.allSubeler[newBranch]) {
-                examConfig.sube = newBranch;
-                examConfig.students = examConfig.allSubeler[newBranch].map(st => ({
-                    no: String(st.no || "").trim(),
-                    name: String(st.ad_soyad || st.name || "").trim(),
-                    scores: Array(examConfig.questions.length).fill(0)
-                }));
-                saveToStorage();
-            }
-
-            currentStudentIdx = 0;
-            currentQuestionIdx = 0;
-            inputBuffer = "";
-            renderUI();
         }
 
         function getStorageKey() {
@@ -647,6 +619,7 @@
             document.getElementById("studentName").innerText = student.name;
             document.getElementById("studentIndexLabel").innerText = `Öğrenci: ${currentStudentIdx + 1} / ${examConfig.students.length}`;
 
+            // Soru Hapları
             const qContainer = document.getElementById("questionsContainer");
             qContainer.innerHTML = "";
             examConfig.questions.forEach((q, idx) => {
@@ -799,7 +772,7 @@
             });
         }
 
-        // 🔴 BULUTA NOTLARI GERİ GÖNDERME KÖPRÜSÜ
+        // 🔴 BULUTA GÖNDERME KÖPRÜSÜ
         async function syncDirectToCloud() {
             const btn = document.querySelector(".btn-sync");
             btn.innerText = "Aktarılıyor... ⏳";
@@ -820,7 +793,7 @@
                 });
 
                 if (response.ok) {
-                    alert(`🎉 BULUTA AKTARILDI!\n\n📚 Ders: ${currentCourse}\n🏫 Şube: ${currentBranch}\n\nNotlar güvenle buluta iletildi. Bilgisayarınızdan '☁️ Telefondaki Notları Buluttan Çek' butonuna basabilirsiniz.`);
+                    alert(`🎉 BULUTA AKTARILDI!\n\n📚 Ders: ${currentCourse}\n🏫 Şube: ${currentBranch}\n\nNotlar güvenle buluta iletildi. Bilgisayarınızdan tek tıkla çekebilirsiniz.`);
                 } else {
                     throw new Error();
                 }
@@ -834,3 +807,6 @@
     </script>
 </body>
 </html>
+```
+
+---
