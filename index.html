@@ -1,4 +1,3 @@
-```html
 <!DOCTYPE html>
 <html lang="tr">
 <head>
@@ -186,6 +185,7 @@
         .student-total .score { font-size: 22px; font-weight: 900; color: #2ea043; }
         .student-total .label { font-size: 8px; color: #777; text-transform: uppercase; }
 
+        /* SORU BUBBLE LİSTESİ */
         .questions-scroll { display: flex; gap: 6px; padding: 4px 12px; overflow-x: auto; scrollbar-width: none; }
         .questions-scroll::-webkit-scrollbar { display: none; }
 
@@ -198,7 +198,7 @@
 
         .active-question-display { text-align: center; padding: 1px 0; }
         .active-question-display .title { font-size: 11px; color: #bbb; }
-        .active-question-display .val-preview { font-size: 28px; font-weight: 900; color: #d4af37; }
+        .active-question-display .val-preview { font-size: 32px; font-weight: 900; color: #d4af37; }
 
         /* TUŞ TAKIMI */
         .keypad-container { 
@@ -305,13 +305,15 @@
             </div>
             <div class="student-total">
                 <div class="score" id="studentTotalScore">0</div>
-                <div class="label">Toplam Puan</div>
+                <div class="label" id="scoreLabelText">Toplam Puan</div>
             </div>
         </div>
     </div>
 
+    <!-- SORU HAPLARI (TEK PUANLI SİSTEMDE OTOMATİK GİZLENİR) -->
     <div class="questions-scroll" id="questionsContainer"></div>
 
+    <!-- AKTİF SORU VEYA TEK PUAN GÖSTERGESİ -->
     <div class="active-question-display">
         <div class="title" id="activeQTitle">1. Soru Puanı (Maks: 10)</div>
         <div class="val-preview" id="activeQValue">-</div>
@@ -342,10 +344,16 @@
     <!-- ŞUBE SEÇİM MODAL -->
     <div class="modal" id="courseModal">
         <div class="modal-content">
-            <h3>📐 Şube Seçimi</h3>
-            <p style="font-size:11px; color:#aaa; margin-bottom:12px; text-align:center;">Hangi sınıfın notlarını okuyorsanız seçiniz:</p>
+            <h3>📐 Şube ve Format Seçimi</h3>
+            <p style="font-size:11px; color:#aaa; margin-bottom:12px; text-align:center;">Şubenizi ve sınav formatınızı belirleyiniz:</p>
             
-            <div id="branchButtonsContainer" style="display:flex; flex-direction:column; gap:6px; margin-bottom:12px;"></div>
+            <div id="branchButtonsContainer" style="display:flex; flex-direction:column; gap:6px; margin-bottom:10px;"></div>
+
+            <label style="font-size:11px; color:#d4af37; font-weight:bold;">Sınav Formatı:</label>
+            <select id="selFormat" class="login-input" style="padding:9px; margin-bottom:12px; background:#1e1e1e; color:#f1c40f;" onchange="changeFormatManually(this.value)">
+                <option value="soru_bazli">📊 Soru Bazlı Ortak Sınav</option>
+                <option value="tek_puan">🎯 Tek Puanlı Klasik Sınav (Seçmeli)</option>
+            </select>
 
             <button class="modal-btn" style="background:#333; color:#fff;" onclick="closeCourseModal()">Kapat</button>
         </div>
@@ -379,7 +387,8 @@
         let currentCourse = "Matematik";
         let currentBranch = "9-A";
         let currentExam = "1. Dönem 1. Ortak Yazılı";
-        let allBranchesData = {}; // Masaüstünden gelen tüm şubeleri tutar
+        let currentExamFormat = "soru_bazli"; // "soru_bazli" veya "tek_puan"
+        let allBranchesData = {};
 
         async function handleLogin() {
             const user = document.getElementById("loginUser").value.trim();
@@ -447,7 +456,7 @@
             document.getElementById("teacherBadge").innerText = teacherName.toUpperCase();
             document.getElementById("loginScreen").style.display = "none";
             loadCourseData();
-            fetchSetupFromDesktop(true);
+            fetchSetupFromDesktop(true); // Açılışta masaüstünden yeni kurulum var mı kontrol et
             renderUI();
         }
 
@@ -469,7 +478,7 @@
             if (savedSession) loginSuccess(savedSession, savedRawUser || "arslanoglu");
         });
 
-        // 🔴 MASAÜSTÜNDEN BOYUT SINIRINA TAKILMADAN DOSYA EKLİ VERİ ÇEKME MOTORU
+        // 🔴 MASAÜSTÜNDEN BOYUT SINIRSIZ DOSYA EKİ İLE KURULUM İNDİRME MOTORU
         async function fetchSetupFromDesktop(silent = false) {
             const topic = "arslanoglu_setup_" + currentActiveUser;
             try {
@@ -482,7 +491,6 @@
                 const lastMsg = JSON.parse(lines[lines.length - 1]);
                 let setupData = null;
 
-                // 2 MB'lık Dosya eki olarak gelmişse doğrudan dosyayı indir
                 if (lastMsg.attachment && lastMsg.attachment.url) {
                     const fileRes = await fetch(lastMsg.attachment.url);
                     setupData = await fileRes.json();
@@ -493,6 +501,7 @@
                 if (setupData && setupData.type === "setup" && setupData.subeler) {
                     currentCourse = setupData.ders || "Matematik";
                     currentExam = setupData.sinav || "1. Ortak Yazılı";
+                    currentExamFormat = setupData.formati || "soru_bazli";
                     allBranchesData = setupData.subeler;
 
                     const subeler = Object.keys(allBranchesData);
@@ -501,7 +510,7 @@
                     switchBranch(currentBranch);
 
                     if (!silent) {
-                        alert(`🎉 BİLGİSAYARDAN YENİ KURULUM ALINDI!\n\n📚 Ders: ${currentCourse}\n🏫 Aktarılan Şubeler: ${subeler.join(", ")}\n\nŞube bazlı sorular ve öğrenci listeleri başarıyla kuruldu!`);
+                        alert(`🎉 BİLGİSAYARDAN YENİ KURULUM ALINDI!\n\n📚 Ders: ${currentCourse}\n🎯 Format: ${currentExamFormat === 'tek_puan' ? 'Tek Puanlı Sınav' : 'Soru Bazlı Sınav'}\n🏫 Şubeler: ${subeler.join(", ")}\n\nSistem başarıyla kuruldu!`);
                     }
                 }
             } catch(e) {
@@ -514,22 +523,62 @@
             const branchInfo = allBranchesData[branchName];
 
             if (branchInfo) {
+                const isTek = (currentExamFormat === "tek_puan");
+                const qList = isTek ? [{ no: 1, max: 100 }] : (branchInfo.questions || [{ no: 1, max: 10 }]);
+
                 examConfig = {
                     ders: currentCourse,
                     sube: currentBranch,
                     sinav: currentExam,
-                    questions: branchInfo.questions || [{ no: 1, max: 10 }, { no: 2, max: 10 }],
-                    students: (branchInfo.ogrenciler || []).map(st => ({
-                        no: st.no,
-                        name: st.ad_soyad || st.name,
-                        scores: Array((branchInfo.questions || []).length).fill(0)
-                    }))
+                    formati: currentExamFormat,
+                    questions: qList,
+                    students: (branchInfo.ogrenciler || []).map(st => {
+                        let sc = st.scores || [];
+                        if (isTek) {
+                            sc = [sc.length > 0 ? sc[0] : 0];
+                        } else {
+                            while (sc.length < qList.length) sc.push(0);
+                        }
+                        return {
+                            no: st.no,
+                            name: st.name,
+                            scores: sc
+                        };
+                    })
                 };
             }
             saveToStorage();
             currentStudentIdx = 0;
             currentQuestionIdx = 0;
             inputBuffer = "";
+            renderUI();
+        }
+
+        function changeFormatManually(val) {
+            currentExamFormat = val;
+            examConfig.formati = val;
+            if (val === "tek_puan") {
+                examConfig.questions = [{ no: 1, max: 100 }];
+                examConfig.students.forEach(st => {
+                    st.scores = [st.scores.length > 0 ? st.scores[0] : 0];
+                });
+            } else {
+                if (examConfig.questions.length === 1 && examConfig.questions[0].max === 100) {
+                    examConfig.questions = [
+                        { no: 1, max: 10 }, { no: 2, max: 10 }, { no: 3, max: 15 },
+                        { no: 4, max: 15 }, { no: 5, max: 10 }, { no: 6, max: 10 },
+                        { no: 7, max: 15 }, { no: 8, max: 15 }
+                    ];
+                    examConfig.students.forEach(st => {
+                        st.scores = Array(8).fill(0);
+                    });
+                }
+            }
+            saveToStorage();
+            currentStudentIdx = 0;
+            currentQuestionIdx = 0;
+            inputBuffer = "";
+            closeCourseModal();
             renderUI();
         }
 
@@ -555,6 +604,7 @@
                     container.appendChild(btn);
                 });
             }
+            document.getElementById("selFormat").value = currentExamFormat;
             document.getElementById("courseModal").style.display = "flex";
         }
 
@@ -572,13 +622,18 @@
             const key = getStorageKey();
             const saved = localStorage.getItem(key);
             if (saved) {
-                try { examConfig = JSON.parse(saved); return; } catch(e) {}
+                try { 
+                    examConfig = JSON.parse(saved); 
+                    currentExamFormat = examConfig.formati || "soru_bazli";
+                    return; 
+                } catch(e) {}
             }
 
             examConfig = {
                 ders: currentCourse,
                 sube: currentBranch,
                 sinav: currentExam,
+                formati: currentExamFormat,
                 questions: [
                     { no: 1, max: 10 }, { no: 2, max: 10 }, { no: 3, max: 15 },
                     { no: 4, max: 15 }, { no: 5, max: 10 }, { no: 6, max: 10 },
@@ -602,44 +657,62 @@
         function saveToStorage() {
             examConfig.ders = currentCourse;
             examConfig.sube = currentBranch;
+            examConfig.formati = currentExamFormat;
             localStorage.setItem(getStorageKey(), JSON.stringify(examConfig));
         }
 
         function isStudentGraded(student) {
-            return student.scores.some(sc => sc > 0);
+            return (student.scores || []).some(sc => sc > 0);
         }
 
         function renderUI() {
             if (!examConfig.students || examConfig.students.length === 0) return;
             const student = examConfig.students[currentStudentIdx];
 
-            document.getElementById("courseBadge").innerText = `📐 ${currentCourse} (${currentBranch}) ▾`;
+            const formatLabel = currentExamFormat === 'tek_puan' ? '🎯 Seçmeli (100)' : '📊 Soru Bazlı';
+            document.getElementById("courseBadge").innerText = `${currentCourse} (${currentBranch}) | ${formatLabel} ▾`;
 
             document.getElementById("studentNo").innerText = "No: " + student.no;
             document.getElementById("studentName").innerText = student.name;
             document.getElementById("studentIndexLabel").innerText = `Öğrenci: ${currentStudentIdx + 1} / ${examConfig.students.length}`;
 
-            // Soru Hapları
             const qContainer = document.getElementById("questionsContainer");
-            qContainer.innerHTML = "";
-            examConfig.questions.forEach((q, idx) => {
-                const pill = document.createElement("div");
-                pill.className = `q-pill ${idx === currentQuestionIdx ? 'active' : ''}`;
-                pill.onclick = () => selectQuestion(idx);
-                pill.innerHTML = `
-                    <div class="q-title">S${q.no}</div>
-                    <div class="q-val">${student.scores[idx] !== undefined ? student.scores[idx] : 0}</div>
-                    <div class="q-max">/${q.max}p</div>
-                `;
-                qContainer.appendChild(pill);
-            });
 
-            const total = student.scores.reduce((a, b) => a + b, 0);
-            document.getElementById("studentTotalScore").innerText = total;
+            if (currentExamFormat === "tek_puan") {
+                // 🔴 TEK PUANLI SİSTEM: SORU HAPLARI GİZLENİR, DOĞRUDAN 0-100 GİRİLİR
+                qContainer.style.display = "none";
+                document.getElementById("scoreLabelText").innerText = "Sınav Notu";
 
-            const activeQ = examConfig.questions[currentQuestionIdx];
-            document.getElementById("activeQTitle").innerText = `${activeQ.no}. Soru Puanı (Maks: ${activeQ.max}p)`;
-            document.getElementById("activeQValue").innerText = inputBuffer !== "" ? inputBuffer : student.scores[currentQuestionIdx];
+                const scoreVal = student.scores[0] !== undefined ? student.scores[0] : 0;
+                document.getElementById("studentTotalScore").innerText = scoreVal;
+                document.getElementById("activeQTitle").innerText = "Sınav Notu (100 Üzerinden)";
+                document.getElementById("activeQValue").innerText = inputBuffer !== "" ? inputBuffer : scoreVal;
+
+            } else {
+                // 🔴 SORU BAZLI SİSTEM: SORU HAPLARI GÖSTERİLİR
+                qContainer.style.display = "flex";
+                qContainer.innerHTML = "";
+                document.getElementById("scoreLabelText").innerText = "Toplam Puan";
+
+                examConfig.questions.forEach((q, idx) => {
+                    const pill = document.createElement("div");
+                    pill.className = `q-pill ${idx === currentQuestionIdx ? 'active' : ''}`;
+                    pill.onclick = () => selectQuestion(idx);
+                    pill.innerHTML = `
+                        <div class="q-title">S${q.no}</div>
+                        <div class="q-val">${student.scores[idx] !== undefined ? student.scores[idx] : 0}</div>
+                        <div class="q-max">/${q.max}p</div>
+                    `;
+                    qContainer.appendChild(pill);
+                });
+
+                const total = student.scores.reduce((a, b) => a + b, 0);
+                document.getElementById("studentTotalScore").innerText = total;
+
+                const activeQ = examConfig.questions[currentQuestionIdx];
+                document.getElementById("activeQTitle").innerText = `${activeQ.no}. Soru Puanı (Maks: ${activeQ.max}p)`;
+                document.getElementById("activeQValue").innerText = inputBuffer !== "" ? inputBuffer : student.scores[currentQuestionIdx];
+            }
 
             const totalGraded = examConfig.students.filter(s => isStudentGraded(s)).length;
             const pct = Math.round((totalGraded / examConfig.students.length) * 100);
@@ -655,25 +728,45 @@
 
         function pressNum(num) {
             const student = examConfig.students[currentStudentIdx];
-            const maxScore = examConfig.questions[currentQuestionIdx].max;
-            
-            inputBuffer += num;
-            let val = parseInt(inputBuffer);
-            if (val > maxScore) { val = maxScore; inputBuffer = String(val); }
-            student.scores[currentQuestionIdx] = val;
-            saveToStorage();
 
-            if (inputBuffer.length >= 2 || val === maxScore || (maxScore < 10 && inputBuffer.length >= 1)) {
-                setTimeout(() => confirmAndNext(), 120);
+            if (currentExamFormat === "tek_puan") {
+                // TEK PUAN (0-100)
+                inputBuffer += num;
+                let val = parseInt(inputBuffer);
+                if (val > 100) { val = 100; inputBuffer = "100"; }
+                student.scores[0] = val;
+                saveToStorage();
+
+                if (inputBuffer.length >= 3 || val === 100) {
+                    setTimeout(() => confirmAndNext(), 120);
+                } else {
+                    renderUI();
+                }
             } else {
-                renderUI();
+                // SORU BAZLI (S1, S2...)
+                const maxScore = examConfig.questions[currentQuestionIdx].max;
+                inputBuffer += num;
+                let val = parseInt(inputBuffer);
+                if (val > maxScore) { val = maxScore; inputBuffer = String(val); }
+                student.scores[currentQuestionIdx] = val;
+                saveToStorage();
+
+                if (inputBuffer.length >= 2 || val === maxScore || (maxScore < 10 && inputBuffer.length >= 1)) {
+                    setTimeout(() => confirmAndNext(), 120);
+                } else {
+                    renderUI();
+                }
             }
         }
 
         function clearScore() {
             inputBuffer = "0";
             const student = examConfig.students[currentStudentIdx];
-            student.scores[currentQuestionIdx] = 0;
+            if (currentExamFormat === "tek_puan") {
+                student.scores[0] = 0;
+            } else {
+                student.scores[currentQuestionIdx] = 0;
+            }
             saveToStorage();
             renderUI();
             inputBuffer = "";
@@ -681,14 +774,24 @@
 
         function confirmAndNext() {
             inputBuffer = "";
-            if (currentQuestionIdx < examConfig.questions.length - 1) {
-                currentQuestionIdx++;
-            } else {
+            if (currentExamFormat === "tek_puan") {
+                // Tek puanda doğrudan sıradaki öğrenciye geçer
                 if (currentStudentIdx < examConfig.students.length - 1) {
                     currentStudentIdx++;
-                    currentQuestionIdx = 0;
                 } else {
                     alert("🎉 Tebrikler! Tüm sınıfın not girişi tamamlandı.");
+                }
+            } else {
+                // Soru bazlıda sıradaki soruya, bitince sıradaki öğrenciye geçer
+                if (currentQuestionIdx < examConfig.questions.length - 1) {
+                    currentQuestionIdx++;
+                } else {
+                    if (currentStudentIdx < examConfig.students.length - 1) {
+                        currentStudentIdx++;
+                        currentQuestionIdx = 0;
+                    } else {
+                        alert("🎉 Tebrikler! Tüm sınıfın not girişi tamamlandı.");
+                    }
                 }
             }
             renderUI();
@@ -748,7 +851,14 @@
                 if (q && !st.name.toLowerCase().includes(q) && !st.no.includes(q)) return;
 
                 const graded = isStudentGraded(st);
-                const total = st.scores.reduce((a, b) => a + b, 0);
+                let badgeText = "⏳ Girilmedi";
+
+                if (currentExamFormat === "tek_puan") {
+                    badgeText = graded ? `✔ ${st.scores[0]} Puan` : '⏳ Girilmedi';
+                } else {
+                    const total = (st.scores || []).reduce((a, b) => a + b, 0);
+                    badgeText = graded ? `✔ ${total} Puan` : '⏳ Girilmedi';
+                }
 
                 const item = document.createElement("div");
                 item.className = `student-item ${graded ? 'graded' : ''}`;
@@ -765,7 +875,7 @@
                         <div class="st-no">No: ${st.no}</div>
                         <div class="st-name">${st.name}</div>
                     </div>
-                    <div class="st-badge">${graded ? '✔ ' + total + ' Puan' : '⏳ Girilmedi'}</div>
+                    <div class="st-badge">${badgeText}</div>
                 `;
 
                 container.appendChild(item);
@@ -793,9 +903,9 @@
                 });
 
                 if (response.ok) {
-                    alert(`🎉 BULUTA AKTARILDI!\n\n📚 Ders: ${currentCourse}\n🏫 Şube: ${currentBranch}\n\nNotlar güvenle buluta iletildi. Bilgisayarınızdan tek tıkla çekebilirsiniz.`);
+                    alert(`🎉 BULUTA AKTARILDI!\n\n📚 Ders: ${currentCourse}\n🏫 Şube: ${currentBranch}\n🎯 Format: ${currentExamFormat === 'tek_puan' ? 'Tek Puanlı Seçmeli Sınav' : 'Soru Bazlı Sınav'}\n\nNotlar başarıyla buluta iletildi! Bilgisayarınızdan tek tıkla çekebilirsiniz.`);
                 } else {
-                    throw new Error();
+                    throw new Error("Sunucu yanıt vermedi");
                 }
             } catch(e) {
                 alert("Bağlantı hatası! Lütfen internetinizi kontrol ediniz.");
@@ -807,6 +917,3 @@
     </script>
 </body>
 </html>
-```
-
----
