@@ -303,6 +303,7 @@
         .keypad-container { margin-top: auto; background: var(--bg-subtle); border-top: 1px solid var(--border); padding: 8px 10px calc(20px + env(safe-area-inset-bottom)) 10px; }
         .nav-controls { display: flex; gap: 6px; margin-bottom: 6px; }
         .nav-btn { flex: 1; background: var(--bg-card); color: var(--ink-primary); border: 1px solid var(--border); padding: 8px; border-radius: 9px; font-size: 11.5px; font-weight: 700; cursor: pointer; }
+        .nav-btn.voice-active { background: var(--rose-soft); color: var(--rose-ink); border-color: var(--rose); }
         .keypad-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
         .key { background: var(--bg-card); color: var(--ink-primary); border: 1px solid var(--border); border-radius: 10px; height: 43px; font-size: 20px; font-weight: 700; display: flex; align-items: center; justify-content: center; cursor: pointer; }
         .key:active { background: var(--gold-soft); border-color: var(--gold-border); color: var(--gold-ink); }
@@ -437,6 +438,7 @@
         <div class="keypad-container">
             <div class="nav-controls">
                 <button class="nav-btn" onclick="prevStudent()">⬅ Önceki</button>
+                <button class="nav-btn" id="btnVoice" onclick="toggleVoiceGrading()">🎙️ Sesli</button>
                 <button class="nav-btn" onclick="nextStudent()">Sonraki ➔</button>
             </div>
             <div class="keypad-grid" id="keypadGrid">
@@ -1290,6 +1292,104 @@
             document.getElementById("syncModal").style.display = "flex";
         }
         function closeSyncModal() { document.getElementById("syncModal").style.display = "none"; }
+
+        // TÜRKÇE SESLİ NOT GİRİŞİ (WEB SPEECH API)
+        let speechRec = null;
+        let voiceListening = false;
+
+        function parseTurkishVoiceScore(transcript) {
+            const t = normalizeTRLower(transcript).replace(/[.,!?]/g, " ").trim();
+            if (!t) return { action: null };
+            if (t.includes("girmedi") || t.includes("yok")) return { action: "absent" };
+            if (t.includes("sonraki") || t.includes("ileri")) return { action: "next" };
+            if (t.includes("önceki") || t.includes("geri")) return { action: "prev" };
+            if (t.includes("temizle") || t.includes("sil")) return { action: "clear" };
+            if (t.includes("geç")) return { action: "confirm" };
+
+            const directNum = t.match(/\b(\d{1,3})\b/);
+            if (directNum) return { action: "score", value: parseInt(directNum[1], 10) };
+
+            const kelimeler = {
+                "sıfır": 0, "bir": 1, "iki": 2, "üç": 3, "dört": 4, "beş": 5, "altı": 6, "yedi": 7, "sekiz": 8, "dokuz": 9,
+                "on": 10, "yirmi": 20, "otuz": 30, "kırk": 40, "elli": 50, "altmış": 60, "yetmiş": 70, "seksen": 80, "doksan": 90, "yüz": 100
+            };
+            let toplam = 0, bulundu = false;
+            t.split(/\s+/).forEach(w => {
+                if (kelimeler[w] !== undefined) { toplam += kelimeler[w]; bulundu = true; }
+            });
+            if (bulundu) return { action: "score", value: Math.min(100, toplam) };
+            return { action: null };
+        }
+
+        function applyVoiceCommand(transcript) {
+            const ex = getActiveExam(), bData = getActiveBranchData();
+            if (!ex || !bData) return;
+            const cmd = parseTurkishVoiceScore(transcript);
+            if (!cmd.action) return;
+
+            if (cmd.action === "absent") {
+                const st = bData.students[currentStudentIdx];
+                if (st && st.durum !== "Girmedi") toggleStudentAbsent();
+                confirmAndNext();
+                showToast("🎙️ Girmedi olarak işaretlendi");
+            } else if (cmd.action === "next") { nextStudent(); showToast("🎙️ Sonraki öğrenci"); }
+            else if (cmd.action === "prev") { prevStudent(); showToast("🎙️ Önceki öğrenci"); }
+            else if (cmd.action === "clear") { clearScore(); showToast("🎙️ Temizlendi"); }
+            else if (cmd.action === "confirm") { confirmAndNext(); }
+            else if (cmd.action === "score") {
+                const st = bData.students[currentStudentIdx];
+                if (!st) return;
+                if (st.durum === "Girmedi") st.durum = "Girdi";
+                const maxVal = ex.formati === "tek_puan" ? 100 : (bData.questions[currentQuestionIdx]?.max || 100);
+                const val = Math.max(0, Math.min(maxVal, cmd.value));
+                st.graded = true;
+                if (ex.formati === "tek_puan") st.scores[0] = val;
+                else st.scores[currentQuestionIdx] = val;
+                saveUserWorkspace();
+                showToast(`🎙️ Puan girildi: ${val}`);
+                confirmAndNext();
+            }
+        }
+
+        function toggleVoiceGrading() {
+            const btn = document.getElementById("btnVoice");
+            const SpeechAPI = window.SpeechRecognition || window.webkitSpeechRecognition;
+            if (!SpeechAPI) {
+                alert("Bu tarayıcı sesli not girişini desteklemiyor. Chrome veya Safari (iOS 15+) üzerinde kullanabilirsiniz.");
+                return;
+            }
+            if (voiceListening && speechRec) {
+                voiceListening = false;
+                try { speechRec.stop(); } catch (e) {}
+                btn.classList.remove("voice-active");
+                btn.innerText = "🎙️ Sesli";
+                showToast("Sesli giriş kapatıldı");
+                return;
+            }
+            speechRec = new SpeechAPI();
+            speechRec.lang = "tr-TR";
+            speechRec.continuous = true;
+            speechRec.interimResults = false;
+            speechRec.onresult = (ev) => {
+                const last = ev.results[ev.results.length - 1];
+                if (last && last[0]) applyVoiceCommand(last[0].transcript);
+            };
+            speechRec.onerror = () => {
+                voiceListening = false;
+                btn.classList.remove("voice-active");
+                btn.innerText = "🎙️ Sesli";
+            };
+            speechRec.onend = () => {
+                if (voiceListening) {
+                    try { speechRec.start(); } catch (e) {}
+                }
+            };
+            voiceListening = true;
+            btn.classList.add("voice-active");
+            btn.innerText = "🔴 Dinliyor";
+            showToast("🎙️ Puan veya 'girmedi / sonraki' söyleyin");
+            try { speechRec.start(); } catch (e) {}
+        }
 
         async function syncDirectToCloud(allBranches = true) {
             const ex = getActiveExam(), bData = getActiveBranchData();

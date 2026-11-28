@@ -28,41 +28,30 @@ from PyQt6.QtGui import QTextDocument, QPdfWriter, QPageSize, QFont, QPixmap, QD
 import openpyxl
 from openpyxl.styles import Font as XlsFont, PatternFill, Alignment, Border, Side
 
-# =====================================================================
-# SİSTEM ENTEGRASYON BAĞLANTILARI (OYSS SINAV PROGRAMI TAKİP)
-# =====================================================================
-GOOGLE_SHEET_ID = "1gMF4IbsJ3BddSKxiNBCUXeJj5Ast6wyPSoF4wH7CeVM"
-GOOGLE_TABLO_CSV_LINKI = "https://docs.google.com/spreadsheets/d/e/2PACX-1vQHR18JHvCFYZF1yWinW1iilYM4kngTgFqb8enAuEf_PBwFflPGxwT2scB54fnFxfg3OgVcQC8HB9LS/pub?output=csv"
-GOOGLE_TABLO_EXPORT_CSV = f"https://docs.google.com/spreadsheets/d/{GOOGLE_SHEET_ID}/export?format=csv"
-GOOGLE_TABLO_EDIT_LINKI = f"https://docs.google.com/spreadsheets/d/{GOOGLE_SHEET_ID}/edit"
-GITHUB_MOBIL_LINK = "https://aliemrearslan.github.io/arslanoglu-not/"
+_APP_KOK = os.path.dirname(os.path.abspath(__file__))
+if _APP_KOK not in sys.path:
+    sys.path.insert(0, _APP_KOK)
 
-VERI_KLASORU = os.path.expanduser("~/Desktop/Arslanoglu_Veriler")
-OTURUM_DOSYASI = os.path.expanduser("~/Desktop/.aslanoglu_oturum_v3.json")
-_YEREL_LOGO = os.path.join(os.path.dirname(os.path.abspath(__file__)), "arslanoglu_logo.png")
+from core.ayarlar import (
+    GOOGLE_SHEET_ID, GOOGLE_TABLO_CSV_LINKI, GOOGLE_TABLO_EXPORT_CSV,
+    GOOGLE_TABLO_EDIT_LINKI, GITHUB_MOBIL_LINK, VERI_KLASORU, OTURUM_DOSYASI,
+    normalize_tr_lower, sanitize_topic_part, hash_kimlik, kullanici_db_yolu,
+    gizli_ayarlari_yukle, dosya_adi_temizle
+)
+from core.rapor_motoru import (
+    grafikli_sube_pdf_uret, zumre_telafi_tutanagi_pdf_uret,
+    mazeret_sinavi_listesi_pdf_uret, ogrenci_bireysel_karneleri_pdf_uret,
+    sinav_gelisim_karsilastirma_pdf_uret
+)
+from core.meb_kazanim_bankasi import idare_ozet_gonder
+from ui.paket_panelleri import (
+    ac_ayarlar_penceresi, ac_meb_kazanim_bankasi_penceresi,
+    KelebekVePerformansPaneli, SinavKagidiVeAIStudyoPaneli
+)
+
+_YEREL_LOGO = os.path.join(_APP_KOK, "arslanoglu_logo.png")
 _MASAUSTU_LOGO = os.path.join(os.path.expanduser("~/Desktop"), "arslanoglu_logo.png")
 LOGO_YOLU = _YEREL_LOGO if os.path.exists(_YEREL_LOGO) else _MASAUSTU_LOGO
-
-
-def normalize_tr_lower(metin):
-    return str(metin or "").replace("İ", "i").replace("I", "ı").lower().strip()
-
-
-def sanitize_topic_part(metin):
-    ceviri = str.maketrans("İIıĞğÜüŞşÖöÇç", "iiigguussoocc")
-    temiz = str(metin or "").translate(ceviri).lower()
-    return re.sub(r'[^a-z0-9]', '', temiz)
-
-
-def hash_kimlik(kullanici, sifre):
-    ham = f"ars_v3:{normalize_tr_lower(kullanici)}:{sifre.strip()}".encode("utf-8")
-    return hashlib.sha256(ham).hexdigest()
-
-
-def kullanici_db_yolu(raw_kullanici):
-    temiz = sanitize_topic_part(raw_kullanici) or "kullanici"
-    os.makedirs(VERI_KLASORU, exist_ok=True)
-    return os.path.join(VERI_KLASORU, f"veritabani_{temiz}.json")
 
 
 # =====================================================================
@@ -665,7 +654,7 @@ class OrtakSinavUygulamasi(QMainWindow):
         sb_layout.addWidget(lbl_logo, alignment=Qt.AlignmentFlag.AlignCenter)
         sb_layout.addSpacing(12)
 
-        # 5 Net Sekme
+        # 7 Net Sekme
         self.btn_grup = QButtonGroup(self)
         self.btn_grup.setExclusive(True)
 
@@ -674,10 +663,13 @@ class OrtakSinavUygulamasi(QMainWindow):
         self.btn_sayfa_not = QPushButton("  ✏️  3. Not Girişi")
         self.btn_sayfa_eokul = QPushButton("  🚀  4. e-Okul Aktarım")
         self.btn_sayfa_rapor = QPushButton("  📊  5. Raporlar")
+        self.btn_sayfa_kelebek = QPushButton("  🦋  6. Kelebek && Performans")
+        self.btn_sayfa_studyo = QPushButton("  🖨️  7. Sınav Kâğıdı && AI")
 
         for idx, btn in enumerate([
             self.btn_sayfa_sube, self.btn_sayfa_sinav, self.btn_sayfa_not,
-            self.btn_sayfa_eokul, self.btn_sayfa_rapor
+            self.btn_sayfa_eokul, self.btn_sayfa_rapor,
+            self.btn_sayfa_kelebek, self.btn_sayfa_studyo
         ]):
             btn.setProperty("class", "menu-btn")
             btn.setCheckable(True)
@@ -692,7 +684,7 @@ class OrtakSinavUygulamasi(QMainWindow):
         alt_kutu.setStyleSheet("background-color: #FCFBF8; border: 1px solid #DDD6C7; border-radius: 12px; margin: 0 12px;")
         ak_layout = QVBoxLayout(alt_kutu)
         ak_layout.setContentsMargins(10, 10, 10, 10)
-        ak_layout.setSpacing(6)
+        ak_layout.setSpacing(5)
 
         lbl_aktif_k = QLabel(f"👤 <b>{html_mod.escape(self.kullanici_adi)}</b>")
         lbl_aktif_k.setStyleSheet("color: #2B2E35; font-size: 11.5px; border: none;")
@@ -703,17 +695,22 @@ class OrtakSinavUygulamasi(QMainWindow):
         ak_layout.addWidget(lbl_dosya_bilgi)
 
         btn_qr_modal = QPushButton("📱 Mobil QR && Oda Kodu")
-        btn_qr_modal.setStyleSheet("background-color: #F3EAD6; color: #74561D; border: 1px solid #DCC89B; font-weight: bold; font-size: 11px; padding: 7px; border-radius: 7px;")
+        btn_qr_modal.setStyleSheet("background-color: #F3EAD6; color: #74561D; border: 1px solid #DCC89B; font-weight: bold; font-size: 10.5px; padding: 6px; border-radius: 7px;")
         btn_qr_modal.clicked.connect(self.ac_mobil_qr_penceresi)
         ak_layout.addWidget(btn_qr_modal)
 
+        btn_ayarlar = QPushButton("⚙️ Ayarlar (AI && İdare)")
+        btn_ayarlar.setStyleSheet("background-color: #EFEBF5; color: #5C4B7A; border: 1px solid #D3C8E6; font-weight: bold; font-size: 10.5px; padding: 6px; border-radius: 7px;")
+        btn_ayarlar.clicked.connect(lambda: ac_ayarlar_penceresi(self, self.raw_kullanici))
+        ak_layout.addWidget(btn_ayarlar)
+
         btn_sheet = QPushButton("📊 OYSS Google Tablosu")
-        btn_sheet.setStyleSheet("background-color: #E5F0EA; color: #2D6246; border: 1px solid #B9D4C5; font-weight: bold; font-size: 11px; padding: 7px; border-radius: 7px;")
+        btn_sheet.setStyleSheet("background-color: #E5F0EA; color: #2D6246; border: 1px solid #B9D4C5; font-weight: bold; font-size: 10.5px; padding: 6px; border-radius: 7px;")
         btn_sheet.clicked.connect(lambda: QDesktopServices.openUrl(QUrl(GOOGLE_TABLO_EDIT_LINKI)))
         ak_layout.addWidget(btn_sheet)
 
         btn_cikis = QPushButton("🚪 Kullanıcı Değiştir")
-        btn_cikis.setStyleSheet("background-color: #F5E6E6; color: #8F3D3D; border: 1px solid #DFBABA; font-weight: bold; font-size: 11px; padding: 7px; border-radius: 7px;")
+        btn_cikis.setStyleSheet("background-color: #F5E6E6; color: #8F3D3D; border: 1px solid #DFBABA; font-weight: bold; font-size: 10.5px; padding: 6px; border-radius: 7px;")
         btn_cikis.clicked.connect(self.kullanici_degistir)
         ak_layout.addWidget(btn_cikis)
 
@@ -802,15 +799,21 @@ class OrtakSinavUygulamasi(QMainWindow):
 
         sag_layout.addWidget(top_bar)
 
-        # 5 SAYFALIK STACK
+        # 7 SAYFALIK STACK
         self.stacked_pages = QStackedWidget()
         self.sayfa_subeler = self._olustur_subeler_sayfasi()
         self.sayfa_sinavlar = self._olustur_sinavlar_sayfasi()
         self.sayfa_notlar = self._olustur_notlar_sayfasi()
         self.sayfa_eokul = self._olustur_eokul_sayfasi()
         self.sayfa_raporlar = self._olustur_raporlar_sayfasi()
+        self.sayfa_kelebek = KelebekVePerformansPaneli(self)
+        self.sayfa_studyo = SinavKagidiVeAIStudyoPaneli(self)
 
-        for p in [self.sayfa_subeler, self.sayfa_sinavlar, self.sayfa_notlar, self.sayfa_eokul, self.sayfa_raporlar]:
+        for p in [
+            self.sayfa_subeler, self.sayfa_sinavlar, self.sayfa_notlar,
+            self.sayfa_eokul, self.sayfa_raporlar,
+            self.sayfa_kelebek, self.sayfa_studyo
+        ]:
             self.stacked_pages.addWidget(p)
 
         sag_layout.addWidget(self.stacked_pages)
@@ -834,6 +837,10 @@ class OrtakSinavUygulamasi(QMainWindow):
             self.eokul_sayfasini_tazele()
         elif index == 4:
             self.rapor_ozetini_tazele()
+        elif index == 5:
+            self.sayfa_kelebek.tazele()
+        elif index == 6:
+            self.sayfa_studyo.tazele()
 
     def kullanici_degistir(self):
         cevap = QMessageBox.question(
@@ -853,6 +860,10 @@ class OrtakSinavUygulamasi(QMainWindow):
         self.not_tablolarini_tazele()
         self.eokul_sayfasini_tazele()
         self.rapor_ozetini_tazele()
+        if hasattr(self, "sayfa_kelebek"):
+            self.sayfa_kelebek.tazele()
+        if hasattr(self, "sayfa_studyo"):
+            self.sayfa_studyo.tazele()
 
     def _ust_sinav_secicisini_tazele(self):
         self.cmb_ust_sinav.blockSignals(True)
@@ -1234,6 +1245,11 @@ class OrtakSinavUygulamasi(QMainWindow):
         btn_eda.setStyleSheet("background-color: #5278A3; color: #FCFBF8; font-weight: bold; padding: 6px 11px; border-radius: 7px; border: none;")
         btn_eda.clicked.connect(self.ac_eda_kazanim_sihirbazi)
         k_bar.addWidget(btn_eda)
+
+        btn_meb_banka = QPushButton("📚 MEB Bankasından Seç")
+        btn_meb_banka.setStyleSheet("background-color: #E5F0EA; color: #2D6246; border: 1px solid #B9D4C5; font-weight: bold; padding: 6px 11px; border-radius: 7px;")
+        btn_meb_banka.clicked.connect(self.meb_bankasindan_kazanim_ekle)
+        k_bar.addWidget(btn_meb_banka)
         kl.addLayout(k_bar)
 
         self.tablo_kazanim = QTableWidget(0, 3)
@@ -1451,8 +1467,11 @@ class OrtakSinavUygulamasi(QMainWindow):
     def _sube_checkboxlarini_ciz(self, sinav):
         while self.sube_chk_container.count():
             item = self.sube_chk_container.takeAt(0)
-            if item.widget():
-                item.widget().deleteLater()
+            w_old = item.widget()
+            if w_old:
+                w_old.hide()
+                w_old.setParent(None)
+                w_old.deleteLater()
         self._sube_checkboxlari = {}
 
         if not self.sinif_havuzu:
@@ -1628,6 +1647,29 @@ class OrtakSinavUygulamasi(QMainWindow):
             sinav.setdefault("sube_kazanimlari", {})[s] = [dict(k) for k in kaynak]
         self.veritabanini_kaydet(force=True)
         QMessageBox.information(self, "Uygulandı 🎉", f"Bu kazanım tablosu <b>{self.sinav_baslik(sinav)}</b> sınavının tüm şubelerine uygulandı!")
+
+    def meb_bankasindan_kazanim_ekle(self):
+        sinav = self.aktif_sinav()
+        if not sinav:
+            return
+        secilenler = ac_meb_kazanim_bankasi_penceresi(self)
+        if not secilenler:
+            return
+        adet = len(secilenler)
+        puan = max(1, 100 // adet)
+        yeni = [{"soru_no": i + 1, "puan": puan, "kazanim": k} for i, k in enumerate(secilenler)]
+        fark = 100 - sum(x["puan"] for x in yeni)
+        if fark != 0:
+            yeni[-1]["puan"] += fark
+        sube_hedef = self.cmb_kazanim_sube.currentData() or ""
+        if sube_hedef:
+            sinav.setdefault("sube_kazanimlari", {})[sube_hedef] = yeni
+        else:
+            sinav["genel_kazanimlar"] = yeni
+        self.veritabanini_kaydet(force=True)
+        self.kazanim_tablosunu_ciz()
+        self._ust_sinav_secicisini_tazele()
+        QMessageBox.information(self, "Kazanımlar Eklendi 📚", f"MEB Kazanım Bankasından <b>{adet}</b> kazanım bu sınava aktarıldı!")
 
     def ac_eda_kazanim_sihirbazi(self):
         sinav = self.aktif_sinav()
@@ -2601,19 +2643,38 @@ class OrtakSinavUygulamasi(QMainWindow):
         rk.addWidget(aciklama)
 
         btn_row = QHBoxLayout()
-        btn_row.setSpacing(10)
+        btn_row.setSpacing(8)
 
-        btn_kaydet = QPushButton("📦 Aktif Sınavın Raporlarını Kaydet (Excel + PDF)")
-        btn_kaydet.setStyleSheet("background-color: #4E8568; color: #FCFBF8; font-weight: 800; font-size: 13px; padding: 13px 16px; border-radius: 9px; border: none;")
+        btn_kaydet = QPushButton("📦 Aktif Sınav (Grafikli PDF + Zümre + Mazeret + Excel)")
+        btn_kaydet.setStyleSheet("background-color: #4E8568; color: #FCFBF8; font-weight: 800; font-size: 12.5px; padding: 12px 14px; border-radius: 9px; border: none;")
         btn_kaydet.clicked.connect(self.toplu_raporlari_masaustune_kaydet)
-        btn_row.addWidget(btn_kaydet, 2)
+        btn_row.addWidget(btn_kaydet, 3)
 
-        btn_tum_sinavlar = QPushButton("📚 Tüm Sınavları Tek Tıkla Raporla (Toplu Arşiv)")
-        btn_tum_sinavlar.setStyleSheet("background-color: #2F333B; color: #F4E6C3; font-weight: 800; font-size: 13px; padding: 13px 16px; border-radius: 9px; border: none;")
+        btn_tum_sinavlar = QPushButton("📚 Tüm Sınavları Toplu Raporla")
+        btn_tum_sinavlar.setStyleSheet("background-color: #2F333B; color: #F4E6C3; font-weight: 800; font-size: 12.5px; padding: 12px 14px; border-radius: 9px; border: none;")
         btn_tum_sinavlar.clicked.connect(self.tum_sinavlari_toplu_raporla)
         btn_row.addWidget(btn_tum_sinavlar, 2)
-
         rk.addLayout(btn_row)
+
+        btn_row2 = QHBoxLayout()
+        btn_row2.setSpacing(8)
+
+        btn_karne = QPushButton("🎓 Öğrenci Bireysel Karneleri (PDF)")
+        btn_karne.setStyleSheet("background-color: #F3EAD6; color: #74561D; border: 1px solid #DCC89B; font-weight: 800; font-size: 11.5px; padding: 9px 12px; border-radius: 8px;")
+        btn_karne.clicked.connect(self.ogrenci_karneleri_uret)
+        btn_row2.addWidget(btn_karne)
+
+        btn_karsilastir = QPushButton("📈 2 Sınav Gelişim Karşılaştır (PDF)")
+        btn_karsilastir.setStyleSheet("background-color: #E6EEF6; color: #34577D; border: 1px solid #BFD2E6; font-weight: 800; font-size: 11.5px; padding: 9px 12px; border-radius: 8px;")
+        btn_karsilastir.clicked.connect(self.iki_sinav_karsilastir)
+        btn_row2.addWidget(btn_karsilastir)
+
+        btn_idare = QPushButton("📤 İdareye Özet Gönder (OYSS Tablosu)")
+        btn_idare.setStyleSheet("background-color: #EFEBF5; color: #5C4B7A; border: 1px solid #D3C8E6; font-weight: 800; font-size: 11.5px; padding: 9px 12px; border-radius: 8px;")
+        btn_idare.clicked.connect(self.idareye_ozet_gonder)
+        btn_row2.addWidget(btn_idare)
+
+        rk.addLayout(btn_row2)
         layout.addWidget(kart)
         return w
 
@@ -2843,77 +2904,82 @@ class OrtakSinavUygulamasi(QMainWindow):
             for col_c in range(4, len(headers) + 1):
                 ws.column_dimensions[openpyxl.utils.get_column_letter(col_c)].width = 14
 
-            # Resmî PDF Çıktısı (HTML Escaped)
-            esc = html_mod.escape
-            pdf_yolu = os.path.join(hedef_klasor, f"{sube_adi}_Resmi_Analiz_Raporu.pdf")
-            if formati == "soru_bazli":
-                satir_html = ""
-                for idx_s, k in enumerate(s_kaz):
-                    satir_html += f"<tr><td><b>Soru {k['soru_no']}</b></td><td>{k['puan']}</td><td style='text-align:left;'>{esc(str(k['kazanim']))}</td><td><b>{yuzdeler_str[idx_s]}</b></td></tr>"
-                govde = f"""
-                    <h4>ORTAK YAZILI SINAV VE MADDE ANALİZ RAPORU</h4><hr>
-                    <table class="meta-table">
-                        <tr><td><b>Ders:</b> {esc(ders_ad)}</td><td><b>Şube:</b> {esc(sube_adi)}</td><td><b>Sınav:</b> {esc(sinav_ad)}</td></tr>
-                        <tr><td><b>Öğretmen:</b> {esc(ogrt_ad)}</td><td><b>Sınava Giren:</b> {giren} / {len(ogrenciler)}</td><td><b>Soru:</b> {len(s_kaz)}</td></tr>
-                    </table>
-                    <table class="data-table">
-                        <tr><th>Soru</th><th>Puan</th><th>Ölçülen MEB Kazanımı</th><th>Sınıf Başarısı (%)</th></tr>
-                        {satir_html}
-                    </table>
-                """
-            else:
-                ort_str = f"{(not_toplami / giren) if giren > 0 else 0.0:.1f}"
-                satir_html = ""
-                for o in ogrenciler:
-                    kayit = s_not.get(o["no"], {})
-                    durum = kayit.get("durum", "Girdi") if isinstance(kayit, dict) else "Girdi"
-                    t_val = str(kayit.get("tek_not", "")).strip() if isinstance(kayit, dict) else ""
-                    satir_html += f"<tr><td>{esc(o['no'])}</td><td style='text-align:left;'>{esc(o['ad_soyad'])}</td><td>{esc(durum)}</td><td><b>{esc(t_val) if durum == 'Girdi' else '-'}</b></td></tr>"
-                govde = f"""
-                    <h4>SEÇMELİ DERS SINAV NOTU ÇİZELGESİ VE BAŞARI RAPORU</h4><hr>
-                    <table class="meta-table">
-                        <tr><td><b>Ders:</b> {esc(ders_ad)}</td><td><b>Şube:</b> {esc(sube_adi)}</td><td><b>Sınav:</b> {esc(sinav_ad)}</td></tr>
-                        <tr><td><b>Öğretmen:</b> {esc(ogrt_ad)}</td><td><b>Sınava Giren:</b> {giren} / {len(ogrenciler)}</td><td><b>Sınıf Ortalaması:</b> <b>{ort_str}</b></td></tr>
-                    </table>
-                    <table class="data-table">
-                        <tr><th width="15%">Okul No</th><th width="45%">Adı Soyadı</th><th width="20%">Durum</th><th width="20%">Sınav Notu</th></tr>
-                        {satir_html}
-                        <tr><td colspan="3"><b>SINIF ORTALAMASI</b></td><td><b>{ort_str}</b></td></tr>
-                    </table>
-                """
+            # Grafikli Resmî MEB Analiz PDF (Histogram + Kazanım Çubuk Grafiği)
+            pdf_yolu = os.path.join(hedef_klasor, f"{sube_adi}_Grafikli_Resmi_Analiz.pdf")
+            grafikli_sube_pdf_uret(self.kurum, sinav, sube_adi, ogrenciler, s_kaz, pdf_yolu)
 
-            html_doc = f"""
-            <html><head><style>
-                body {{ font-family: Helvetica, Arial, sans-serif; font-size: 10.5pt; color: #2B2E35; }}
-                h2, h3, h4 {{ text-align: center; margin: 3px; }}
-                .meta-table {{ width: 100%; margin-top: 12px; border-collapse: collapse; }}
-                .meta-table td {{ padding: 4px; font-size: 10pt; }}
-                .data-table {{ width: 100%; margin-top: 14px; border-collapse: collapse; }}
-                .data-table th, .data-table td {{ border: 1px solid #999; padding: 6px; text-align: center; font-size: 9.5pt; }}
-                .data-table th {{ background-color: #ECE7DD; }}
-                .imza-table {{ width: 100%; margin-top: 42px; text-align: center; }}
-                .footer {{ text-align: center; font-size: 8.5pt; color: #777; margin-top: 28px; border-top: 1px dashed #ccc; padding-top: 5px; }}
-            </style></head><body>
-                <h3>T.C. MİLLÎ EĞİTİM BAKANLIĞI</h3>
-                <h2>{esc(okul_ad.upper())}</h2>
-                {govde}
-                <table class="imza-table">
-                    <tr>
-                        <td width="50%"><b>{esc(ogrt_ad)}</b><br>Ders Öğretmeni<br><br><br>İmza</td>
-                        <td width="50%"><b>{esc(mudur_ad)}</b><br>Okul Müdürü<br><br><br>Uygundur / Mühür - İmza</td>
-                    </tr>
-                </table>
-                <div class="footer">Bu rapor <b>ARSLANOĞLU GROUP</b> Eğitim Teknolojileri Sistemi ile hazırlanmıştır.</div>
-            </body></html>
-            """
-            doc = QTextDocument()
-            doc.setHtml(html_doc)
-            pdf_writer = QPdfWriter(pdf_yolu)
-            pdf_writer.setPageSize(QPageSize(QPageSize.PageSizeId.A4))
-            doc.print(pdf_writer)
+        # Zümre Değerlendirme & Telafi Tutanağı + Mazeret Sınavı Listesi PDF'leri
+        zumre_yol = os.path.join(hedef_klasor, "Zumre_Degerlendirme_ve_Telafi_Tutanagi.pdf")
+        zumre_telafi_tutanagi_pdf_uret(self.kurum, sinav, self.sinif_havuzu, self.sinav_sube_kazanimlarini_al, zumre_yol)
+
+        mazeret_yol = os.path.join(hedef_klasor, "Mazeret_Sinavi_Listesi_ve_Imza_Tutanagi.pdf")
+        mazeret_sinavi_listesi_pdf_uret(self.kurum, sinav, self.sinif_havuzu, mazeret_yol)
 
         wb.save(excel_yolu)
         return True
+
+    def ogrenci_karneleri_uret(self):
+        sinav = self.aktif_sinav()
+        if not sinav:
+            QMessageBox.warning(self, "Uyarı", "Önce bir sınav oluşturun!")
+            return
+        subeler = [s for s in sinav.get("subeler", []) if s in self.sinif_havuzu]
+        if not subeler:
+            QMessageBox.warning(self, "Uyarı", "Bu sınava dahil şube bulunmuyor!")
+            return
+        self.veritabanini_kaydet(force=True)
+        klasor_ad = f"Ogrenci_Karneleri_{dosya_adi_temizle(self.sinav_baslik(sinav))}"
+        hedef = os.path.join(os.path.expanduser("~/Desktop"), klasor_ad)
+        os.makedirs(hedef, exist_ok=True)
+        toplam = 0
+        for s in subeler:
+            kaz = self.sinav_sube_kazanimlarini_al(sinav, s) if sinav.get("formati") == "soru_bazli" else []
+            yol = os.path.join(hedef, f"{s}_Ogrenci_Karneleri.pdf")
+            toplam += ogrenci_bireysel_karneleri_pdf_uret(self.kurum, sinav, s, self.sinif_havuzu[s], kaz, yol)
+        QMessageBox.information(self, "Karneler Hazır 🎓", f"Toplam <b>{toplam}</b> sayfalık bireysel öğrenci karnesi kaydedildi:\n\n📁 <b>{klasor_ad}</b>")
+        if platform.system() == "Darwin":
+            subprocess.run(["open", hedef])
+        elif platform.system() == "Windows":
+            os.startfile(hedef)
+
+    def iki_sinav_karsilastir(self):
+        if len(self.sinavlar) < 2:
+            QMessageBox.warning(self, "Uyarı", "Gelişim karşılaştırması için en az 2 sınav oluşturmuş olmalısınız!")
+            return
+        sinav_adlari = [self.sinav_baslik(s) for s in self.sinavlar.values()]
+        sinav_idleri = list(self.sinavlar.keys())
+        sec1, ok1 = QInputDialog.getItem(self, "1. Sınavı Seç", "Karşılaştırılacak 1. (Önceki) Sınav:", sinav_adlari, 0, False)
+        if not ok1:
+            return
+        sec2, ok2 = QInputDialog.getItem(self, "2. Sınavı Seç", "Karşılaştırılacak 2. (Sonraki) Sınav:", sinav_adlari, min(1, len(sinav_adlari) - 1), False)
+        if not ok2:
+            return
+        s1 = self.sinavlar[sinav_idleri[sinav_adlari.index(sec1)]]
+        s2 = self.sinavlar[sinav_idleri[sinav_adlari.index(sec2)]]
+        yol = os.path.join(os.path.expanduser("~/Desktop"), f"Sinav_Gelisim_Karsilastirma_{self.raw_kullanici}.pdf")
+        sayi = sinav_gelisim_karsilastirma_pdf_uret(self.kurum, s1, s2, self.sinif_havuzu, self.sinav_sube_kazanimlarini_al, yol)
+        QMessageBox.information(self, "Karşılaştırma Hazır 📈", f"<b>{sayi}</b> ortak şube için gelişim karşılaştırma PDF'si masaüstüne kaydedildi!")
+
+    def idareye_ozet_gonder(self):
+        sinav = self.aktif_sinav()
+        if not sinav:
+            QMessageBox.warning(self, "Uyarı", "Önce bir sınav oluşturun!")
+            return
+        ayarlar = gizli_ayarlari_yukle(self.raw_kullanici)
+        if not ayarlar.get("apps_script_url"):
+            QMessageBox.information(
+                self, "Apps Script Adresi Gerekli 📊",
+                "Okul idaresinin OYSS Google Tablosuna canlı özet göndermek için önce proje klasöründeki "
+                "<code>apps_script_idare.gs</code> kodunu Google Tablonuza ekleyin ve çıkan Web App URL'sini Ayarlar'a yapıştırın."
+            )
+            ac_ayarlar_penceresi(self, self.raw_kullanici)
+            return
+        self.veritabanini_kaydet(force=True)
+        try:
+            sonuc = idare_ozet_gonder(ayarlar["apps_script_url"], self.raw_kullanici, self.kullanici_adi, self.kurum, sinav, self.sinif_havuzu)
+            QMessageBox.information(self, "İdareye İletildi ✅", f"<b>{sonuc['gonderilen_sube']}</b> şubenin sınav özeti OYSS İdare Takip Tablosuna gönderildi!")
+        except Exception as e:
+            QMessageBox.critical(self, "Gönderim Hatası", f"İdare tablosuna ulaşılamadı:\n{e}")
 
     def toplu_raporlari_masaustune_kaydet(self):
         sinav = self.aktif_sinav()
