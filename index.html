@@ -15,17 +15,49 @@
 
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>ARSLANOĞLU GROUP - Mobil Not Sistemi</title>
+    <link rel="icon" type="image/png" href="logo-icon.png">
+    <link rel="apple-touch-icon" href="logo-icon.png">
     <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="apple-mobile-web-app-title" content="Arslanoğlu Not">
-    <meta name="theme-color" content="#121212">
+    <meta name="theme-color" content="#F5F2EB">
 
     <style>
+        :root {
+            --bg-canvas: #F5F2EB;
+            --bg-card: #FCFBF8;
+            --bg-subtle: #ECE7DD;
+            --bg-hover: #E4DDD0;
+            --border: #E0D9CC;
+            --border-strong: #CFC6B5;
+            --ink-primary: #2B2E35;
+            --ink-secondary: #686E7A;
+            --ink-muted: #9297A3;
+            --gold: #A8833D;
+            --gold-soft: #F3EAD6;
+            --gold-border: #DCC89B;
+            --gold-ink: #74561D;
+            --sage: #4E8568;
+            --sage-soft: #E5F0EA;
+            --sage-border: #B9D4C5;
+            --sage-ink: #2D6246;
+            --rose: #B96363;
+            --rose-soft: #F5E6E6;
+            --rose-border: #DFBABA;
+            --rose-ink: #8F3D3D;
+            --blue: #5278A3;
+            --blue-soft: #E6EEF6;
+            --blue-border: #BFD2E6;
+            --blue-ink: #34577D;
+            --charcoal: #2F333B;
+            --charcoal-ink: #F4E6C3;
+        }
+
         * {
             box-sizing: border-box;
             margin: 0;
             padding: 0;
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
             -webkit-tap-highlight-color: transparent;
             user-select: none;
             touch-action: manipulation !important;
@@ -34,106 +66,165 @@
         html, body {
             height: 100%;
             height: 100dvh;
-            background-color: #121212;
-            color: #ecf0f1;
+            background-color: var(--bg-canvas);
+            color: var(--ink-primary);
             display: flex;
             flex-direction: column;
             overflow: hidden;
         }
 
-        /* 1. GİRİŞ EKRANI */
+        /* 1. GİRİŞ EKRANI (PASTEL & MAT) */
         #loginScreen {
             position: fixed;
             top: 0; left: 0; right: 0; bottom: 0;
-            background-color: #121212;
+            background: radial-gradient(circle at top, #FAF8F3 0%, var(--bg-canvas) 65%, #EDE8DE 100%);
             z-index: 2000;
             display: flex;
             flex-direction: column;
             justify-content: center;
-            padding: 25px;
+            align-items: center;
+            padding: 20px;
         }
 
         .login-box {
             text-align: center;
             width: 100%;
-            max-width: 340px;
-            margin: 0 auto;
+            max-width: 360px;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 22px;
+            padding: 26px 24px 22px 24px;
+            box-shadow: 0 14px 36px rgba(43, 46, 53, 0.08), 0 2px 6px rgba(43, 46, 53, 0.04);
         }
 
-        .login-logo { font-size: 50px; margin-bottom: 8px; }
-        .login-title { color: #d4af37; font-size: 19px; font-weight: 900; letter-spacing: 2px; margin-bottom: 4px; }
-        .login-subtitle { color: #888; font-size: 11px; font-weight: 600; letter-spacing: 1px; margin-bottom: 18px; }
+        .login-logo-wrap {
+            width: 185px;
+            margin: 0 auto 14px auto;
+            border-radius: 14px;
+            overflow: hidden;
+            border: 1px solid var(--gold-border);
+            box-shadow: 0 6px 18px rgba(43, 46, 53, 0.14);
+            background: #141518;
+        }
+        .login-logo-img {
+            width: 100%;
+            display: block;
+            height: auto;
+        }
+
+        .login-title {
+            color: var(--ink-primary);
+            font-size: 15px;
+            font-weight: 800;
+            letter-spacing: 1.4px;
+            margin-bottom: 3px;
+        }
+        .login-subtitle {
+            color: var(--ink-secondary);
+            font-size: 10.5px;
+            font-weight: 600;
+            letter-spacing: 0.8px;
+            margin-bottom: 18px;
+        }
 
         .login-input {
             width: 100%;
-            background: #1e1e1e;
-            border: 1px solid #333;
-            color: #f1c40f;
-            padding: 13px 14px;
-            border-radius: 8px;
-            font-size: 16px !important;
-            margin-bottom: 11px;
+            background: var(--bg-canvas);
+            border: 1.5px solid var(--border);
+            color: var(--ink-primary);
+            padding: 12px 14px;
+            border-radius: 11px;
+            font-size: 15.5px !important;
+            font-weight: 500;
+            margin-bottom: 10px;
             outline: none;
             user-select: text;
+            transition: border-color 0.18s, background-color 0.18s;
         }
-        .login-input:focus { border-color: #d4af37; }
+        .login-input::placeholder { color: var(--ink-muted); }
+        .login-input:focus {
+            background: #FFFFFF;
+            border-color: var(--gold);
+        }
 
         .login-btn {
             width: 100%;
-            background: linear-gradient(135deg, #d4af37 0%, #aa7c11 100%);
-            color: #121212;
-            border: none;
-            padding: 14px;
-            border-radius: 8px;
-            font-size: 15px;
-            font-weight: 900;
+            background: var(--charcoal);
+            color: var(--charcoal-ink);
+            border: 1px solid #23262D;
+            padding: 13px;
+            border-radius: 11px;
+            font-size: 14px;
+            font-weight: 800;
             letter-spacing: 1px;
             cursor: pointer;
             margin-top: 4px;
+            box-shadow: 0 4px 12px rgba(47, 51, 59, 0.18);
+            transition: transform 0.1s, opacity 0.15s;
         }
-        .login-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+        .login-btn:active { transform: scale(0.99); }
+        .login-btn:disabled { opacity: 0.55; cursor: not-allowed; }
 
         .login-status {
-            color: #e74c3c;
+            color: var(--rose-ink);
             font-size: 12px;
-            margin-top: 12px;
-            font-weight: bold;
-            min-height: 20px;
+            margin-top: 10px;
+            font-weight: 700;
+            min-height: 18px;
             line-height: 1.4;
         }
 
         .login-hint {
-            color: #6b7280;
+            color: var(--ink-muted);
             font-size: 10.5px;
-            margin-top: 14px;
-            line-height: 1.4;
+            margin-top: 12px;
+            line-height: 1.45;
+            padding-top: 12px;
+            border-top: 1px solid var(--border);
         }
 
-        /* 2. NOT GİRİŞ MASASI */
+        /* 2. NOT GİRİŞ MASASI (PASTEL & MAT) */
         .header {
-            background: linear-gradient(135deg, #1e1e1e 0%, #0d0d0d 100%);
-            border-bottom: 1px solid #2a2a2a;
+            background: var(--bg-card);
+            border-bottom: 1px solid var(--border);
             padding: 8px 12px;
             display: flex;
             align-items: center;
             justify-content: space-between;
-            min-height: 48px;
+            min-height: 54px;
             gap: 6px;
         }
 
-        .brand { display: flex; align-items: center; gap: 8px; min-width: 0; }
-        .brand-logo { font-size: 20px; flex-shrink: 0; }
+        .brand { display: flex; align-items: center; gap: 9px; min-width: 0; }
+        .brand-logo-img {
+            width: 34px;
+            height: 34px;
+            border-radius: 9px;
+            object-fit: cover;
+            border: 1px solid var(--gold-border);
+            box-shadow: 0 2px 6px rgba(43, 46, 53, 0.12);
+            flex-shrink: 0;
+            background: #141518;
+        }
         .brand-text { min-width: 0; }
-        .brand-title { font-size: 11.5px; font-weight: 900; color: #d4af37; letter-spacing: 0.8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .brand-title {
+            font-size: 11.5px;
+            font-weight: 800;
+            color: var(--ink-primary);
+            letter-spacing: 0.6px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
 
         .course-tag {
-            background: #2a2a2e;
-            border: 1px solid #d4af37;
-            color: #f1c40f;
-            padding: 2px 7px;
-            border-radius: 6px;
+            background: var(--gold-soft);
+            border: 1px solid var(--gold-border);
+            color: var(--gold-ink);
+            padding: 2px 8px;
+            border-radius: 7px;
             font-size: 10px;
-            font-weight: bold;
+            font-weight: 700;
             cursor: pointer;
             display: inline-block;
             max-width: 195px;
@@ -145,192 +236,272 @@
 
         .header-actions { display: flex; gap: 4px; flex-shrink: 0; }
         .btn-header {
-            background: #26262a;
-            color: #d4af37;
-            border: 1px solid #444;
-            padding: 5px 8px;
-            border-radius: 12px;
+            background: var(--bg-subtle);
+            color: var(--ink-primary);
+            border: 1px solid var(--border);
+            padding: 6px 8px;
+            border-radius: 9px;
             font-size: 10px;
-            font-weight: bold;
+            font-weight: 700;
             cursor: pointer;
         }
-        .btn-header:disabled { opacity: 0.6; }
-        .btn-download { background: #0969da; color: #fff; border: none; font-weight: 900; }
-        .btn-list { background: #238636; color: #fff; border: none; }
-        .btn-sync { background: #d4af37; color: #121212; border: none; font-weight: 900; }
-        .btn-logout { background: #c0392b; color: #fff; border: none; }
+        .btn-header:disabled { opacity: 0.55; }
+        .btn-download { background: var(--blue-soft); color: var(--blue-ink); border: 1px solid var(--blue-border); }
+        .btn-list { background: var(--sage-soft); color: var(--sage-ink); border: 1px solid var(--sage-border); }
+        .btn-sync { background: var(--gold-soft); color: var(--gold-ink); border: 1px solid var(--gold-border); font-weight: 800; }
+        .btn-logout { background: var(--rose-soft); color: var(--rose-ink); border: 1px solid var(--rose-border); }
 
-        .progress-bar-container { height: 3px; background-color: #222; width: 100%; }
-        .progress-bar { height: 100%; background: linear-gradient(90deg, #d4af37, #2ea043); width: 0%; transition: width 0.3s ease; }
+        .progress-bar-container { height: 3px; background-color: var(--bg-subtle); width: 100%; }
+        .progress-bar { height: 100%; background: linear-gradient(90deg, var(--gold), var(--sage)); width: 0%; transition: width 0.3s ease; }
 
         .sync-meta-bar {
-            background: #161618;
-            border-bottom: 1px solid #242426;
-            padding: 3px 12px;
+            background: var(--bg-subtle);
+            border-bottom: 1px solid var(--border);
+            padding: 4px 12px;
             font-size: 9.5px;
-            color: #8b949e;
+            color: var(--ink-secondary);
             display: flex;
             justify-content: space-between;
             align-items: center;
         }
         .sync-room-pill {
-            color: #58a6ff;
+            color: var(--blue-ink);
             font-weight: 700;
             cursor: pointer;
         }
 
-        .search-container { padding: 6px 12px 2px 12px; }
+        .search-container { padding: 8px 12px 3px 12px; }
         .search-input {
             width: 100%;
-            background: #1c1c1e;
-            border: 1px solid #333;
-            color: #f1c40f;
-            padding: 7px 12px;
-            border-radius: 7px;
-            font-size: 16px !important;
+            background: var(--bg-card);
+            border: 1.5px solid var(--border);
+            color: var(--ink-primary);
+            padding: 8px 12px;
+            border-radius: 10px;
+            font-size: 15px !important;
             outline: none;
             user-select: text;
         }
-        .search-input:focus { border-color: #d4af37; }
+        .search-input::placeholder { color: var(--ink-muted); }
+        .search-input:focus { border-color: var(--gold); background: #FFFFFF; }
 
-        .student-section { padding: 4px 12px 2px 12px; display: flex; flex-direction: column; gap: 3px; }
-        .student-counter { font-size: 10px; color: #888; font-weight: 600; display: flex; justify-content: space-between; }
+        .student-section { padding: 5px 12px 3px 12px; display: flex; flex-direction: column; gap: 4px; }
+        .student-counter { font-size: 10px; color: var(--ink-secondary); font-weight: 600; display: flex; justify-content: space-between; }
 
         .student-card {
-            background: #1c1c1e;
-            border: 1px solid #2c2c2e;
-            border-radius: 10px;
-            padding: 8px 12px;
+            background: var(--bg-card);
+            border: 1.5px solid var(--border);
+            border-radius: 14px;
+            padding: 10px 13px;
             display: flex;
             justify-content: space-between;
             align-items: center;
             gap: 8px;
+            box-shadow: 0 2px 8px rgba(43, 46, 53, 0.04);
             transition: border-color 0.2s, background-color 0.2s;
         }
         .student-card.absent {
-            background: #2b1a1a;
-            border-color: #e74c3c;
+            background: var(--rose-soft);
+            border-color: var(--rose-border);
         }
         .student-info { min-width: 0; flex: 1; }
-        .student-info .no { font-size: 11px; color: #d4af37; font-weight: bold; }
-        .student-info .name { font-size: 14px; color: #fff; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .student-info .no { font-size: 11px; color: var(--gold-ink); font-weight: 700; }
+        .student-info .name { font-size: 14.5px; color: var(--ink-primary); font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
         .btn-status-toggle {
-            background: #143522;
-            color: #2ea043;
-            border: 1px solid #2ea043;
-            border-radius: 8px;
-            padding: 5px 9px;
+            background: var(--sage-soft);
+            color: var(--sage-ink);
+            border: 1px solid var(--sage-border);
+            border-radius: 9px;
+            padding: 5px 10px;
             font-size: 10.5px;
             font-weight: 800;
             cursor: pointer;
             flex-shrink: 0;
         }
         .btn-status-toggle.absent {
-            background: #4a1c1c;
-            color: #ff6b6b;
-            border-color: #e74c3c;
+            background: #FFFFFF;
+            color: var(--rose-ink);
+            border-color: var(--rose);
         }
 
         .student-total { text-align: right; flex-shrink: 0; }
-        .student-total .score { font-size: 22px; font-weight: 900; color: #2ea043; }
-        .student-card.absent .student-total .score { color: #ff6b6b; }
-        .student-total .label { font-size: 8px; color: #777; text-transform: uppercase; }
+        .student-total .score { font-size: 23px; font-weight: 900; color: var(--sage); line-height: 1; }
+        .student-card.absent .student-total .score { color: var(--rose); }
+        .student-total .label { font-size: 8px; color: var(--ink-muted); text-transform: uppercase; margin-top: 2px; letter-spacing: 0.4px; }
 
         /* SORU BUBBLE LİSTESİ */
-        .questions-scroll { display: flex; gap: 6px; padding: 4px 12px; overflow-x: auto; scrollbar-width: none; }
+        .questions-scroll { display: flex; gap: 6px; padding: 5px 12px; overflow-x: auto; scrollbar-width: none; }
         .questions-scroll::-webkit-scrollbar { display: none; }
 
-        .q-pill { background: #252528; border: 1px solid #333; border-radius: 8px; min-width: 52px; padding: 4px; display: flex; flex-direction: column; align-items: center; cursor: pointer; flex-shrink: 0; }
-        .q-pill.active { background: #d4af37; border-color: #f1c40f; transform: scale(1.04); }
-        .q-pill.active .q-title, .q-pill.active .q-val, .q-pill.active .q-max { color: #121212 !important; }
-        .q-pill .q-title { font-size: 10px; color: #aaa; font-weight: 600; }
-        .q-pill .q-val { font-size: 13.5px; font-weight: 800; color: #fff; margin: 1px 0; }
-        .q-pill .q-max { font-size: 8px; color: #666; }
+        .q-pill {
+            background: var(--bg-card);
+            border: 1.5px solid var(--border);
+            border-radius: 10px;
+            min-width: 54px;
+            padding: 5px 4px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            cursor: pointer;
+            flex-shrink: 0;
+            transition: transform 0.12s, background-color 0.15s;
+        }
+        .q-pill.active {
+            background: var(--charcoal);
+            border-color: var(--charcoal);
+            transform: scale(1.04);
+            box-shadow: 0 3px 10px rgba(47, 51, 59, 0.18);
+        }
+        .q-pill.active .q-title { color: #C9B78E !important; }
+        .q-pill.active .q-val { color: #FFFFFF !important; }
+        .q-pill.active .q-max { color: #A6AAB3 !important; }
+        .q-pill .q-title { font-size: 10px; color: var(--ink-secondary); font-weight: 700; }
+        .q-pill .q-val { font-size: 13.5px; font-weight: 800; color: var(--ink-primary); margin: 1px 0; }
+        .q-pill .q-max { font-size: 8px; color: var(--ink-muted); }
 
-        .active-question-display { text-align: center; padding: 2px 12px; }
-        .active-question-display .title { font-size: 11px; color: #bbb; font-weight: 600; }
+        .active-question-display { text-align: center; padding: 4px 12px; }
+        .active-question-display .title { font-size: 11px; color: var(--ink-secondary); font-weight: 700; }
         .active-question-display .kazanim {
             font-size: 9.5px;
-            color: #7d8590;
+            color: var(--ink-muted);
             white-space: nowrap;
             overflow: hidden;
             text-overflow: ellipsis;
             margin-top: 1px;
         }
-        .active-question-display .val-preview { font-size: 30px; font-weight: 900; color: #d4af37; line-height: 1.1; }
-        .active-question-display .val-preview.warn { color: #ff6b6b; }
+        .active-question-display .val-preview { font-size: 32px; font-weight: 900; color: var(--gold); line-height: 1.1; }
+        .active-question-display .val-preview.warn { color: var(--rose); }
 
-        /* TUŞ TAKIMI */
+        /* TUŞ TAKIMI (MAT & DOKUNSAL) */
         .keypad-container {
             margin-top: auto;
-            background: #18181a;
-            border-top: 1px solid #282828;
-            padding: 6px 8px calc(20px + env(safe-area-inset-bottom)) 8px;
+            background: var(--bg-subtle);
+            border-top: 1px solid var(--border);
+            padding: 8px 10px calc(20px + env(safe-area-inset-bottom)) 10px;
         }
-        .nav-controls { display: flex; gap: 6px; margin-bottom: 5px; }
-        .nav-btn { flex: 1; background: #2a2a2e; color: #fff; border: none; padding: 7px; border-radius: 7px; font-size: 11px; font-weight: bold; cursor: pointer; }
+        .nav-controls { display: flex; gap: 6px; margin-bottom: 6px; }
+        .nav-btn {
+            flex: 1;
+            background: var(--bg-card);
+            color: var(--ink-primary);
+            border: 1px solid var(--border);
+            padding: 8px;
+            border-radius: 9px;
+            font-size: 11.5px;
+            font-weight: 700;
+            cursor: pointer;
+            box-shadow: 0 1px 2px rgba(43, 46, 53, 0.05);
+        }
+        .nav-btn:active { background: var(--bg-hover); }
 
-        .keypad-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
+        .keypad-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
         .key {
-            background: #26262a;
-            color: #fff;
-            border: none;
-            border-radius: 8px;
-            height: 42px;
+            background: var(--bg-card);
+            color: var(--ink-primary);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            height: 43px;
             font-size: 20px;
             font-weight: 700;
             display: flex;
             align-items: center;
             justify-content: center;
             cursor: pointer;
+            box-shadow: 0 1px 2px rgba(43, 46, 53, 0.06);
         }
-        .key:active { background: #d4af37; color: #121212; }
-        .key.btn-action { background: #34343a; font-size: 15px; }
-        .key.btn-enter { background: #238636; color: #fff; font-size: 12px; font-weight: 800; }
-        .key:disabled { opacity: 0.35; cursor: not-allowed; }
+        .key:active { background: var(--gold-soft); border-color: var(--gold-border); color: var(--gold-ink); }
+        .key.btn-action { background: #E3DDD1; color: var(--ink-secondary); border-color: var(--border-strong); font-size: 15px; }
+        .key.btn-enter { background: var(--sage); color: #FCFBF8; border-color: #417358; font-size: 12px; font-weight: 800; }
+        .key:disabled { opacity: 0.4; cursor: not-allowed; }
 
-        /* MODALLAR */
-        .modal { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.88); padding: 18px; z-index: 3000; align-items: center; justify-content: center; }
-        .modal-content { background: #1c1c1e; border: 1px solid #333; border-radius: 14px; padding: 16px; width: 100%; max-width: 370px; max-height: 86dvh; display: flex; flex-direction: column; overflow-y: auto; }
-        .modal-content h3 { color: #d4af37; margin-bottom: 8px; font-size: 16px; text-align: center; }
+        /* MODALLAR (MAT PASTEL) */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(43, 46, 53, 0.48);
+            backdrop-filter: blur(4px);
+            -webkit-backdrop-filter: blur(4px);
+            padding: 18px;
+            z-index: 3000;
+            align-items: center;
+            justify-content: center;
+        }
+        .modal-content {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 18px;
+            padding: 18px;
+            width: 100%;
+            max-width: 370px;
+            max-height: 86dvh;
+            display: flex;
+            flex-direction: column;
+            overflow-y: auto;
+            box-shadow: 0 16px 40px rgba(43, 46, 53, 0.16);
+        }
+        .modal-content h3 { color: var(--ink-primary); margin-bottom: 8px; font-size: 15.5px; font-weight: 800; text-align: center; }
 
         .student-list-scroll { overflow-y: auto; margin: 8px 0; display: flex; flex-direction: column; gap: 6px; padding-right: 3px; }
-        .student-item { background: #252528; border: 1px solid #333; border-radius: 7px; padding: 8px 10px; display: flex; justify-content: space-between; align-items: center; cursor: pointer; }
+        .student-item {
+            background: var(--bg-canvas);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 8px 11px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: pointer;
+        }
 
-        .student-item.graded { background: #143522; border: 1px solid #2ea043; }
-        .student-item.graded .st-name { color: #2ea043; font-weight: bold; }
-        .student-item.graded .st-badge { background: #2ea043; color: #121212; font-weight: 900; }
+        .student-item.graded { background: var(--sage-soft); border-color: var(--sage-border); }
+        .student-item.graded .st-name { color: var(--sage-ink); font-weight: 700; }
+        .student-item.graded .st-badge { background: var(--sage); color: #FCFBF8; font-weight: 800; }
 
-        .student-item.absent { background: #331919; border: 1px solid #e74c3c; }
-        .student-item.absent .st-name { color: #ff8080; font-weight: bold; }
-        .student-item.absent .st-badge { background: #e74c3c; color: #fff; font-weight: 900; }
+        .student-item.absent { background: var(--rose-soft); border-color: var(--rose-border); }
+        .student-item.absent .st-name { color: var(--rose-ink); font-weight: 700; }
+        .student-item.absent .st-badge { background: var(--rose); color: #FCFBF8; font-weight: 800; }
 
-        .student-item .st-no { font-size: 10px; color: #aaa; }
-        .student-item .st-name { font-size: 13px; color: #fff; }
-        .student-item .st-badge { background: #333; color: #bbb; font-size: 10.5px; padding: 2px 7px; border-radius: 10px; font-weight: bold; }
+        .student-item .st-no { font-size: 10px; color: var(--ink-secondary); font-weight: 600; }
+        .student-item .st-name { font-size: 13px; color: var(--ink-primary); font-weight: 600; }
+        .student-item .st-badge { background: var(--bg-subtle); color: var(--ink-secondary); font-size: 10.5px; padding: 3px 8px; border-radius: 10px; font-weight: 700; }
 
-        .modal-btn { width: 100%; background: #d4af37; color: #121212; border: none; padding: 11px; border-radius: 8px; font-weight: 900; font-size: 12.5px; cursor: pointer; margin-top: 6px; }
-        .field-label { font-size: 11px; color: #d4af37; font-weight: bold; margin: 6px 0 4px 0; display: block; }
+        .modal-btn {
+            width: 100%;
+            background: var(--charcoal);
+            color: var(--charcoal-ink);
+            border: none;
+            padding: 11px;
+            border-radius: 10px;
+            font-weight: 800;
+            font-size: 12.5px;
+            cursor: pointer;
+            margin-top: 6px;
+        }
+        .modal-btn.secondary { background: var(--bg-subtle); color: var(--ink-primary); border: 1px solid var(--border); }
+        .modal-btn.sage { background: var(--sage); color: #FCFBF8; }
+        .modal-btn.gold { background: var(--gold-soft); color: var(--gold-ink); border: 1px solid var(--gold-border); }
+        .field-label { font-size: 11px; color: var(--ink-secondary); font-weight: 700; margin: 6px 0 4px 0; display: block; }
         .sync-row { display: flex; gap: 6px; margin-bottom: 8px; }
         .sync-row .login-input { margin-bottom: 0; padding: 9px 10px; font-size: 13px !important; }
-        .btn-mini { background: #238636; color: #fff; border: none; border-radius: 8px; padding: 0 12px; font-weight: 800; font-size: 11.5px; cursor: pointer; white-space: nowrap; }
+        .btn-mini { background: var(--sage); color: #FCFBF8; border: none; border-radius: 10px; padding: 0 13px; font-weight: 800; font-size: 11.5px; cursor: pointer; white-space: nowrap; }
 
         .toast {
             position: fixed;
             bottom: 18px;
             left: 50%;
             transform: translateX(-50%);
-            background: rgba(22, 27, 34, 0.96);
-            color: #f1c40f;
-            border: 1px solid #d4af37;
+            background: var(--charcoal);
+            color: var(--charcoal-ink);
+            border: 1px solid var(--gold-border);
             padding: 9px 16px;
             border-radius: 20px;
             font-size: 12px;
             font-weight: 700;
             z-index: 4000;
             display: none;
-            box-shadow: 0 6px 20px rgba(0,0,0,0.5);
+            box-shadow: 0 8px 24px rgba(43, 46, 53, 0.25);
             max-width: 90vw;
             text-align: center;
         }
@@ -341,9 +512,11 @@
     <!-- 1. GİRİŞ EKRANI -->
     <div id="loginScreen">
         <div class="login-box">
-            <div class="login-logo">🦁</div>
-            <div class="login-title">ARSLANOĞLU GROUP</div>
-            <div class="login-subtitle">MOBİL ÖĞRETMEN GİRİŞİ (GOOGLE E-TABLO)</div>
+            <div class="login-logo-wrap">
+                <img src="arslanoglu_logo.png" alt="Arslanoğlu Group" class="login-logo-img">
+            </div>
+            <div class="login-title">MOBİL NOT SİSTEMİ</div>
+            <div class="login-subtitle">ÖĞRETMEN GİRİŞİ · GOOGLE E-TABLO</div>
 
             <input type="text" id="loginUser" class="login-input" placeholder="Kullanıcı Adı..." autocapitalize="none" autocomplete="username">
             <input type="password" id="loginPass" class="login-input" placeholder="Şifre..." autocomplete="current-password">
@@ -361,7 +534,7 @@
     <!-- 2. NOT GİRİŞ MASASI -->
     <div class="header">
         <div class="brand">
-            <div class="brand-logo">🦁</div>
+            <img src="logo-icon.png" alt="Arslanoğlu" class="brand-logo-img">
             <div class="brand-text">
                 <div class="brand-title" id="teacherBadge">ÖĞRETMEN</div>
                 <div class="course-tag" onclick="openCourseModal()" id="courseBadge">📐 Matematik (9-A) ▾</div>
@@ -444,26 +617,26 @@
     <div class="modal" id="courseModal">
         <div class="modal-content">
             <h3>📐 Şube, Format & Oda Ayarları</h3>
-            <p style="font-size:11px; color:#aaa; margin-bottom:10px; text-align:center;">Şube değiştirseniz bile girdiğiniz notlar telefonunuzda korunur.</p>
+            <p style="font-size:11px; color:var(--ink-secondary); margin-bottom:10px; text-align:center;">Şube değiştirseniz bile girdiğiniz notlar telefonunuzda korunur.</p>
 
             <div id="branchButtonsContainer" style="display:flex; flex-direction:column; gap:6px; margin-bottom:10px;"></div>
 
             <label class="field-label">Sınav Formatı:</label>
-            <select id="selFormat" class="login-input" style="padding:9px; margin-bottom:10px; background:#1e1e1e; color:#f1c40f;" onchange="changeFormatManually(this.value)">
+            <select id="selFormat" class="login-input" style="padding:9px; margin-bottom:10px;" onchange="changeFormatManually(this.value)">
                 <option value="soru_bazli">📊 Soru Bazlı Ortak Sınav</option>
                 <option value="tek_puan">🎯 Tek Puanlı Klasik Sınav (Seçmeli)</option>
             </select>
 
             <label class="field-label">🔒 Özel Senkronizasyon Oda Kodu:</label>
             <div class="sync-row">
-                <input type="text" id="txtRoomCode" class="login-input" placeholder="Örn: A9K42 (Masaüstü ile aynı)" autocapitalize="none">
+                <input type="text" id="txtRoomCode" class="login-input" placeholder="Örn: a9k42b (Masaüstü ile aynı)" autocapitalize="none">
                 <button class="btn-mini" onclick="saveRoomCodeFromModal()">Kaydet</button>
             </div>
-            <div style="font-size:10px; color:#8b949e; margin-bottom:8px;">
+            <div style="font-size:10px; color:var(--ink-muted); margin-bottom:8px;">
                 Masaüstü uygulamadaki QR kodu okuttuğunuzda oda kodu otomatik tanımlanır.
             </div>
 
-            <button class="modal-btn" style="background:#333; color:#fff;" onclick="closeCourseModal()">Kapat</button>
+            <button class="modal-btn secondary" onclick="closeCourseModal()">Kapat</button>
         </div>
     </div>
 
@@ -471,15 +644,15 @@
     <div class="modal" id="syncModal">
         <div class="modal-content">
             <h3>☁️ Buluta Aktarım Seçenekleri</h3>
-            <p id="syncSummaryText" style="font-size:11.5px; color:#bbb; text-align:center; margin-bottom:12px; line-height:1.45;"></p>
+            <p id="syncSummaryText" style="font-size:11.5px; color:var(--ink-secondary); text-align:center; margin-bottom:12px; line-height:1.45;"></p>
 
-            <button class="modal-btn" style="background:#238636; color:#fff;" onclick="syncDirectToCloud(true)">
+            <button class="modal-btn sage" onclick="syncDirectToCloud(true)">
                 🚀 Tüm Şubeleri Birlikte Buluta Aktar
             </button>
-            <button class="modal-btn" style="background:#d4af37; color:#121212;" onclick="syncDirectToCloud(false)">
+            <button class="modal-btn gold" onclick="syncDirectToCloud(false)">
                 📤 Yalnızca Aktif Şubeyi Aktar
             </button>
-            <button class="modal-btn" style="background:#333; color:#fff;" onclick="closeSyncModal()">İptal</button>
+            <button class="modal-btn secondary" onclick="closeSyncModal()">İptal</button>
         </div>
     </div>
 
@@ -487,14 +660,14 @@
     <div class="modal" id="studentListModal">
         <div class="modal-content">
             <h3>📋 Şube Öğrenci Listesi</h3>
-            <div style="font-size:10.5px; color:#aaa; text-align:center; margin-bottom:6px;">
-                <span style="color:#2ea043; font-weight:bold;">✔ Yeşil:</span> Girildi |
-                <span style="color:#ff6b6b; font-weight:bold;">🚫 Kırmızı:</span> Girmedi |
-                <span style="color:#888;">⏳ Gri:</span> Bekliyor
+            <div style="font-size:10.5px; color:var(--ink-secondary); text-align:center; margin-bottom:6px;">
+                <span style="color:var(--sage-ink); font-weight:bold;">✔ Yeşil:</span> Girildi |
+                <span style="color:var(--rose-ink); font-weight:bold;">🚫 Kırmızı:</span> Girmedi |
+                <span style="color:var(--ink-muted);">⏳ Gri:</span> Bekliyor
             </div>
             <input type="search" id="modalSearchInput" class="search-input" placeholder="🔍 Listede filtrele..." oninput="renderStudentListModal(this.value)">
             <div class="student-list-scroll" id="modalStudentListContainer"></div>
-            <button class="modal-btn" style="background:#333; color:#fff;" onclick="closeStudentListModal()">Kapat</button>
+            <button class="modal-btn secondary" onclick="closeStudentListModal()">Kapat</button>
         </div>
     </div>
 
@@ -674,12 +847,12 @@
             const btnEl = document.getElementById("btnSubmit");
 
             if (!user || !pass) {
-                statusEl.style.color = "#e74c3c";
+                statusEl.style.color = "#8F3D3D";
                 statusEl.innerText = "Kullanıcı adı ve şifre yazınız!";
                 return;
             }
 
-            statusEl.style.color = "#f1c40f";
+            statusEl.style.color = "#74561D";
             statusEl.innerText = "Google E-Tablodan doğrulanıyor... ⏳";
             btnEl.disabled = true;
 
@@ -1133,10 +1306,8 @@
                         } catch (e) {}
                     }
                     const btn = document.createElement("button");
-                    btn.className = "modal-btn";
-                    btn.style.margin = "3px 0";
-                    btn.style.background = s === currentBranch ? "#d4af37" : "#26262a";
-                    btn.style.color = s === currentBranch ? "#121212" : "#fff";
+                    btn.className = s === currentBranch ? "modal-btn" : "modal-btn secondary";
+                    btn.style.margin = "2px 0";
                     btn.innerText = `🏫 ${s} Şubesi${infoTxt}`;
                     btn.onclick = () => {
                         switchBranch(s);

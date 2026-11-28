@@ -37,7 +37,9 @@ GITHUB_MOBIL_LINK = "https://aliemrearslan.github.io/arslanoglu-not/"
 
 VERITABANI_DOSYASI = os.path.expanduser("~/Desktop/aslanoglu_sinav_veritabani.json")
 OTURUM_DOSYASI = os.path.expanduser("~/Desktop/.aslanoglu_oturum.json")
-LOGO_YOLU = os.path.join(os.path.expanduser("~/Desktop"), "arslanoglu_logo.png")
+_YEREL_LOGO = os.path.join(os.path.dirname(os.path.abspath(__file__)), "arslanoglu_logo.png")
+_MASAUSTU_LOGO = os.path.join(os.path.expanduser("~/Desktop"), "arslanoglu_logo.png")
+LOGO_YOLU = _YEREL_LOGO if os.path.exists(_YEREL_LOGO) else _MASAUSTU_LOGO
 
 
 def normalize_tr_lower(metin):
@@ -78,54 +80,55 @@ class GirisPenceresi(QDialog):
 
     def init_ui(self):
         self.setStyleSheet("""
-            QDialog { background-color: #0d1117; }
-            QLabel { color: #e6edf3; }
+            QDialog { background-color: #F5F2EB; }
+            QLabel { color: #2B2E35; }
             QLineEdit { 
-                background-color: #f1f5f9; 
-                color: #0f172a; 
+                background-color: #FCFBF8; 
+                color: #2B2E35; 
                 font-weight: 600;
-                border: 1.5px solid #cbd5e1; 
-                border-radius: 8px; 
+                border: 1.5px solid #DDD6C7; 
+                border-radius: 10px; 
                 padding: 12px; 
                 font-size: 13px; 
             }
             QLineEdit:focus { 
-                background-color: #ffffff; 
-                border: 2px solid #d4af37; 
-                color: #000000;
+                background-color: #FFFFFF; 
+                border: 2px solid #A8833D; 
+                color: #1F2228;
             }
             QPushButton { 
-                background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 #d4af37, stop:1 #b8860b); 
-                color: #0d1117; 
-                font-weight: 900; 
-                font-size: 14px; 
-                padding: 14px; 
-                border-radius: 8px; 
-                border: none; 
+                background-color: #2F333B; 
+                color: #F4E6C3; 
+                font-weight: 800; 
+                font-size: 13.5px; 
+                padding: 13px; 
+                border-radius: 10px; 
+                border: 1px solid #23262D; 
             }
             QPushButton:hover { 
-                background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 #f1c40f, stop:1 #d4af37); 
+                background-color: #3D424D; 
             }
-            QCheckBox { color: #8b949e; font-size: 12px; }
+            QCheckBox { color: #686E7A; font-size: 12px; font-weight: 600; }
         """)
 
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(35, 25, 35, 30)
-        layout.setSpacing(12)
+        layout.setContentsMargins(36, 26, 36, 28)
+        layout.setSpacing(11)
 
         lbl_logo = QLabel()
         lbl_logo.setAlignment(Qt.AlignmentFlag.AlignCenter)
         if os.path.exists(LOGO_YOLU):
-            pix = QPixmap(LOGO_YOLU).scaled(220, 130, Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation)
+            pix = QPixmap(LOGO_YOLU).scaled(220, 165, Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation)
             lbl_logo.setPixmap(pix)
+            lbl_logo.setStyleSheet("background-color: #141518; border: 1.5px solid #DCC89B; border-radius: 14px; padding: 6px;")
         else:
-            lbl_logo.setText("🦁\nARSLANOĞLU GROUP")
-            lbl_logo.setStyleSheet("color: #d4af37; font-size: 20px; font-weight: 900; text-align: center;")
-        layout.addWidget(lbl_logo)
+            lbl_logo.setText("ARSLANOĞLU GROUP")
+            lbl_logo.setStyleSheet("color: #74561D; font-size: 20px; font-weight: 900; text-align: center;")
+        layout.addWidget(lbl_logo, alignment=Qt.AlignmentFlag.AlignCenter)
 
         lbl_alt = QLabel("YÖNETİM VE ÖĞRETMEN GİRİŞ PANELİ")
         lbl_alt.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        lbl_alt.setStyleSheet("color: #8b949e; font-size: 10.5px; font-weight: bold; letter-spacing: 2px; margin-bottom: 8px;")
+        lbl_alt.setStyleSheet("color: #686E7A; font-size: 10.5px; font-weight: bold; letter-spacing: 1.6px; margin-top: 4px; margin-bottom: 6px;")
         layout.addWidget(lbl_alt)
 
         layout.addWidget(QLabel("<b>Kullanıcı Adı / E-Posta:</b>"))
@@ -143,14 +146,14 @@ class GirisPenceresi(QDialog):
         self.chk_hatirla.setChecked(True)
         layout.addWidget(self.chk_hatirla)
 
-        layout.addSpacing(10)
+        layout.addSpacing(8)
         self.btn_giris = QPushButton("SİSTEME GİRİŞ YAP ➔")
         self.btn_giris.clicked.connect(self.girisi_dogrula)
         layout.addWidget(self.btn_giris)
 
         self.lbl_durum = QLabel("")
         self.lbl_durum.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.lbl_durum.setStyleSheet("font-size: 11px; color: #f85149; font-weight: bold;")
+        self.lbl_durum.setStyleSheet("font-size: 11px; color: #8F3D3D; font-weight: bold;")
         layout.addWidget(self.lbl_durum)
         layout.addStretch()
 
@@ -275,23 +278,23 @@ class HizliNotKutusu(QLineEdit):
 
         self._normal_stil = """
             QLineEdit {
-                background-color: #f1f5f9;
-                color: #0f172a;
+                background-color: #FCFBF8;
+                color: #2B2E35;
                 font-weight: 800;
                 font-size: 13.5px;
-                border: 1.5px solid #cbd5e1;
-                border-radius: 4px;
+                border: 1.5px solid #DDD6C7;
+                border-radius: 6px;
                 padding: 2px;
             }
             QLineEdit:focus {
-                background-color: #ffffff;
-                border: 2px solid #d4af37;
-                color: #000000;
+                background-color: #FFFFFF;
+                border: 2px solid #A8833D;
+                color: #1F2228;
             }
             QLineEdit:disabled {
-                background-color: #334155;
-                color: #64748b;
-                border: 1px solid #1e293b;
+                background-color: #EBE6DC;
+                color: #9A958A;
+                border: 1px solid #DDD6C7;
             }
         """
         self.setStyleSheet(self._normal_stil)
@@ -588,14 +591,14 @@ class OrtakSinavUygulamasi(QMainWindow):
         self.main_h_layout.setContentsMargins(0, 0, 0, 0)
         self.main_h_layout.setSpacing(0)
 
-        # SOL SIDEBAR
+        # SOL SIDEBAR (PASTEL & MAT TAŞ TONU)
         self.sidebar = QFrame()
         self.sidebar.setFixedWidth(295)
         self.sidebar.setStyleSheet("""
-            QFrame { background-color: #0d1117; border-right: 1px solid #21262d; }
+            QFrame { background-color: #ECE7DD; border-right: 1px solid #DDD6C7; }
             QPushButton.menu-btn { 
                 background-color: transparent; 
-                color: #8b949e; 
+                color: #5C626E; 
                 font-weight: 700; 
                 font-size: 12.5px; 
                 text-align: left; 
@@ -603,12 +606,12 @@ class OrtakSinavUygulamasi(QMainWindow):
                 border: none; 
                 border-left: 4px solid transparent; 
             }
-            QPushButton.menu-btn:hover { background-color: #161b22; color: #f1c40f; }
+            QPushButton.menu-btn:hover { background-color: #E3DDD0; color: #2B2E35; }
             QPushButton.menu-btn:checked { 
-                background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 #1c2128, stop:1 #161b22); 
-                color: #d4af37; 
-                border-left: 4px solid #d4af37; 
-                font-weight: bold; 
+                background-color: #FCFBF8; 
+                color: #74561D; 
+                border-left: 4px solid #A8833D; 
+                font-weight: 800; 
             }
         """)
         
@@ -619,18 +622,19 @@ class OrtakSinavUygulamasi(QMainWindow):
         
         sidebar_content = QWidget()
         sidebar_layout = QVBoxLayout(sidebar_content)
-        sidebar_layout.setContentsMargins(0, 12, 0, 18)
+        sidebar_layout.setContentsMargins(0, 14, 0, 18)
 
-        # Logo
+        # Logo (Yeni Kurumsal Arma)
         logo_kutu = QVBoxLayout()
         logo_kutu.setAlignment(Qt.AlignmentFlag.AlignCenter)
         lbl_logo = QLabel()
         if os.path.exists(LOGO_YOLU):
-            pixmap = QPixmap(LOGO_YOLU).scaled(180, 95, Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation)
+            pixmap = QPixmap(LOGO_YOLU).scaled(190, 128, Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation)
             lbl_logo.setPixmap(pixmap)
+            lbl_logo.setStyleSheet("background-color: #141518; border: 1.5px solid #DCC89B; border-radius: 12px; padding: 5px;")
         else:
-            lbl_logo.setText("🦁\nARSLANOĞLU GROUP")
-            lbl_logo.setStyleSheet("color: #d4af37; font-size: 17px; font-weight: 900; text-align: center;")
+            lbl_logo.setText("ARSLANOĞLU GROUP")
+            lbl_logo.setStyleSheet("color: #74561D; font-size: 16px; font-weight: 900; text-align: center;")
         logo_kutu.addWidget(lbl_logo, alignment=Qt.AlignmentFlag.AlignCenter)
         sidebar_layout.addLayout(logo_kutu)
 
@@ -640,10 +644,10 @@ class OrtakSinavUygulamasi(QMainWindow):
         self.btn_grup = QButtonGroup(self)
         self.btn_grup.setExclusive(True)
 
-        self.btn_modul_temel = QPushButton("  1️⃣  Temel Bilgiler & Format")
+        self.btn_modul_temel = QPushButton("  1️⃣  Temel Bilgiler && Format")
         self.btn_modul_not = QPushButton("  2️⃣  Puan Tabloları (Merkez)")
         self.btn_modul_eokul = QPushButton("  3️⃣  e-Okul Not İşlemleri")
-        self.btn_modul_rapor = QPushButton("  4️⃣  Raporlar & Analiz")
+        self.btn_modul_rapor = QPushButton("  4️⃣  Raporlar && Analiz")
 
         for i, btn in enumerate([self.btn_modul_temel, self.btn_modul_not, self.btn_modul_eokul, self.btn_modul_rapor]):
             btn.setProperty("class", "menu-btn")
@@ -656,33 +660,33 @@ class OrtakSinavUygulamasi(QMainWindow):
 
         # KAREKOD PANELİ
         qr_cerceve = QFrame()
-        qr_cerceve.setStyleSheet("background-color: #161b22; border: 1px solid #30363d; border-radius: 10px; margin: 0 10px; padding: 8px;")
+        qr_cerceve.setStyleSheet("background-color: #FCFBF8; border: 1px solid #DDD6C7; border-radius: 12px; margin: 0 10px; padding: 8px;")
         qr_layout = QVBoxLayout(qr_cerceve)
         qr_layout.setContentsMargins(6, 6, 6, 6)
 
         lbl_qr_baslik = QLabel("📱 <b>MOBİL NOT MASASI</b>")
-        lbl_qr_baslik.setStyleSheet("color: #d4af37; font-size: 11px; letter-spacing: 1px;")
+        lbl_qr_baslik.setStyleSheet("color: #74561D; font-size: 11px; letter-spacing: 0.8px; border: none;")
         lbl_qr_baslik.setAlignment(Qt.AlignmentFlag.AlignCenter)
         qr_layout.addWidget(lbl_qr_baslik)
 
         self.lbl_qr_gorsel = QLabel()
         self.lbl_qr_gorsel.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.lbl_qr_gorsel.setFixedSize(130, 130)
-        self.lbl_qr_gorsel.setStyleSheet("background-color: #ffffff; border-radius: 6px; padding: 2px;")
+        self.lbl_qr_gorsel.setStyleSheet("background-color: #FFFFFF; border: 1px solid #E5DFD2; border-radius: 8px; padding: 3px;")
         qr_layout.addWidget(self.lbl_qr_gorsel, alignment=Qt.AlignmentFlag.AlignCenter)
 
         btn_ac_link = QPushButton("🔗 Tarayıcıda Aç")
         btn_ac_link.setStyleSheet("""
             QPushButton {
-                background-color: #21262d;
-                color: #f1c40f;
+                background-color: #F3EAD6;
+                color: #74561D;
                 font-weight: bold;
                 font-size: 10.5px;
                 padding: 6px;
-                border-radius: 5px;
-                border: 1px solid #d4af37;
+                border-radius: 7px;
+                border: 1px solid #DCC89B;
             }
-            QPushButton:hover { background-color: #30363d; }
+            QPushButton:hover { background-color: #EAE0C5; }
         """)
         btn_ac_link.clicked.connect(self.mobil_sayfayi_tarayicida_ac)
         qr_layout.addWidget(btn_ac_link)
@@ -692,11 +696,11 @@ class OrtakSinavUygulamasi(QMainWindow):
         oda_row.setSpacing(4)
         self.txt_oda_kodu = QLineEdit(self.oda_kodu)
         self.txt_oda_kodu.setPlaceholderText("Oda Kodu (Örn: a7k9m2)")
-        self.txt_oda_kodu.setStyleSheet("background-color: #0d1117; color: #58a6ff; border: 1px solid #30363d; border-radius: 5px; padding: 4px 6px; font-size: 10.5px; font-weight: bold;")
+        self.txt_oda_kodu.setStyleSheet("background-color: #F5F2EB; color: #34577D; border: 1px solid #D5CEC0; border-radius: 6px; padding: 4px 6px; font-size: 10.5px; font-weight: bold;")
         oda_row.addWidget(self.txt_oda_kodu)
 
         btn_oda_uygula = QPushButton("🔒 Uygula")
-        btn_oda_uygula.setStyleSheet("background-color: #238636; color: white; font-weight: bold; font-size: 10px; padding: 5px 7px; border-radius: 5px;")
+        btn_oda_uygula.setStyleSheet("background-color: #4E8568; color: #FCFBF8; font-weight: bold; font-size: 10px; padding: 5px 8px; border-radius: 6px; border: none;")
         btn_oda_uygula.clicked.connect(self.oda_kodunu_guncelle)
         oda_row.addWidget(btn_oda_uygula)
         qr_layout.addLayout(oda_row)
@@ -704,15 +708,15 @@ class OrtakSinavUygulamasi(QMainWindow):
         btn_sheet_ac = QPushButton("📊 OYSS Google Tablosunu Aç")
         btn_sheet_ac.setStyleSheet("""
             QPushButton {
-                background-color: #1c2d24;
-                color: #3fb950;
+                background-color: #E5F0EA;
+                color: #2D6246;
                 font-weight: bold;
                 font-size: 10px;
-                padding: 5px;
-                border-radius: 5px;
-                border: 1px solid #2ea043;
+                padding: 6px;
+                border-radius: 7px;
+                border: 1px solid #B9D4C5;
             }
-            QPushButton:hover { background-color: #233b2e; }
+            QPushButton:hover { background-color: #D7E8DF; }
         """)
         btn_sheet_ac.clicked.connect(lambda: QDesktopServices.openUrl(QUrl(GOOGLE_TABLO_EDIT_LINKI)))
         qr_layout.addWidget(btn_sheet_ac)
@@ -726,7 +730,7 @@ class OrtakSinavUygulamasi(QMainWindow):
             "• <b>Notları Girin:</b> Okulda okuyup girin.<br>"
             "• <b>Buluta Aktarın:</b> Sağ üstteki <b>'☁️ Bulut'</b> butonuna basın!"
         )
-        lbl_talimatlar.setStyleSheet("color: #8b949e; font-size: 9.5px; line-height: 1.4; background-color: #0d1117; padding: 8px; border-radius: 6px; border: 1px dashed #30363d;")
+        lbl_talimatlar.setStyleSheet("color: #686E7A; font-size: 9.5px; line-height: 1.4; background-color: #F5F2EB; padding: 8px; border-radius: 8px; border: 1px dashed #D5CEC0;")
         lbl_talimatlar.setWordWrap(True)
         qr_layout.addWidget(lbl_talimatlar)
 
@@ -735,17 +739,17 @@ class OrtakSinavUygulamasi(QMainWindow):
 
         # Durum Göstergesi
         status_box = QFrame()
-        status_box.setStyleSheet("background: transparent; padding-left: 14px;")
+        status_box.setStyleSheet("background: transparent; border: none; padding-left: 14px;")
         sb_layout = QVBoxLayout(status_box)
         sb_layout.setContentsMargins(0, 0, 0, 0)
         sb_layout.setSpacing(3)
 
         lbl_user = QLabel(f"👤 Aktif Kullanıcı: <b>{self.kullanici_adi}</b>")
-        lbl_user.setStyleSheet("color: #d4af37; font-size: 11px;")
+        lbl_user.setStyleSheet("color: #74561D; font-size: 11px; border: none;")
         lbl_db = QLabel("● Çevrimdışı Veritabanı Aktif")
-        lbl_db.setStyleSheet("color: #2ea043; font-size: 10px; font-weight: bold;")
+        lbl_db.setStyleSheet("color: #2D6246; font-size: 10px; font-weight: bold; border: none;")
         lbl_cloud = QLabel("● Sınırsız Bulut Paketi Hazır")
-        lbl_cloud.setStyleSheet("color: #58a6ff; font-size: 10px; font-weight: bold;")
+        lbl_cloud.setStyleSheet("color: #34577D; font-size: 10px; font-weight: bold; border: none;")
 
         sb_layout.addWidget(lbl_user)
         sb_layout.addWidget(lbl_db)
@@ -759,24 +763,24 @@ class OrtakSinavUygulamasi(QMainWindow):
 
         self.main_h_layout.addWidget(self.sidebar)
 
-        # SAĞ İÇERİK ALANI
+        # SAĞ İÇERİK ALANI (PASTEL & MAT KAĞIT TONU)
         self.sag_alan = QWidget()
         self.sag_alan.setStyleSheet("""
-            QWidget { background-color: #0f141c; }
-            QLabel { color: #e6edf3; }
+            QWidget { background-color: #F5F2EB; }
+            QLabel { color: #2B2E35; }
             QTableWidget {
-                background-color: #161b22;
-                border: 1px solid #30363d;
-                border-radius: 8px;
-                gridline-color: #30363d;
-                color: #e6edf3;
+                background-color: #FCFBF8;
+                border: 1px solid #DDD6C7;
+                border-radius: 10px;
+                gridline-color: #E5DFD2;
+                color: #2B2E35;
             }
             QHeaderView::section {
-                background-color: #1f242c;
-                color: #d4af37;
+                background-color: #ECE7DD;
+                color: #4A4E57;
                 font-weight: bold;
-                border: 1px solid #30363d;
-                padding: 6px;
+                border: 1px solid #DDD6C7;
+                padding: 7px;
                 font-size: 12px;
             }
         """)
@@ -803,27 +807,27 @@ class OrtakSinavUygulamasi(QMainWindow):
 
     def olustur_ince_durum_seridi(self, asama_no, baslik, kisa_ipucu):
         serit = QFrame()
-        serit.setFixedHeight(36)
+        serit.setFixedHeight(38)
         serit.setStyleSheet("""
             QFrame {
-                background-color: #161b22;
-                border: 1px solid #30363d;
-                border-left: 4px solid #d4af37;
-                border-radius: 6px;
-                padding: 2px 10px;
+                background-color: #FCFBF8;
+                border: 1px solid #DDD6C7;
+                border-left: 4px solid #A8833D;
+                border-radius: 8px;
+                padding: 2px 12px;
             }
         """)
         s_layout = QHBoxLayout(serit)
         s_layout.setContentsMargins(5, 0, 10, 0)
 
         lbl_asama = QLabel(f"<b>AŞAMA {asama_no}: {baslik.upper()}</b>")
-        lbl_asama.setStyleSheet("color: #d4af37; font-size: 12px; font-weight: bold;")
+        lbl_asama.setStyleSheet("color: #74561D; font-size: 12px; font-weight: bold; border: none;")
         s_layout.addWidget(lbl_asama)
 
         s_layout.addStretch()
 
         lbl_ipucu = QLabel(f"💡 {kisa_ipucu}")
-        lbl_ipucu.setStyleSheet("color: #8b949e; font-size: 11px;")
+        lbl_ipucu.setStyleSheet("color: #686E7A; font-size: 11px; border: none;")
         s_layout.addWidget(lbl_ipucu)
 
         return serit
@@ -922,27 +926,27 @@ class OrtakSinavUygulamasi(QMainWindow):
         # SOL PANEL: SABİT BİLGİLER + FORMAT SEÇİCİ
         sol_panel = QFrame()
         sol_panel.setStyleSheet("""
-            QFrame { background-color: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 12px; }
-            QLabel { border: none; padding: 0px; background: transparent; color: #e6edf3; }
+            QFrame { background-color: #FCFBF8; border: 1px solid #DDD6C7; border-radius: 10px; padding: 12px; }
+            QLabel { border: none; padding: 0px; background: transparent; color: #2B2E35; }
             QLineEdit, QComboBox {
-                background-color: #f1f5f9;
-                color: #0f172a;
+                background-color: #F5F2EB;
+                color: #2B2E35;
                 font-weight: 700;
-                border: 1.5px solid #cbd5e1;
-                border-radius: 6px;
+                border: 1.5px solid #DDD6C7;
+                border-radius: 8px;
                 padding: 8px 10px;
                 font-size: 13px;
             }
             QLineEdit:focus, QComboBox:focus {
-                background-color: #ffffff;
-                color: #000000;
-                border: 2px solid #d4af37;
+                background-color: #FFFFFF;
+                color: #1F2228;
+                border: 2px solid #A8833D;
             }
         """)
         sol_layout = QVBoxLayout(sol_panel)
 
         sol_baslik = QLabel("<b>📌 SABİT KURUM VE DERS BİLGİLERİ</b>")
-        sol_baslik.setStyleSheet("color: #d4af37; font-size: 12px; margin-bottom: 5px;")
+        sol_baslik.setStyleSheet("color: #74561D; font-size: 12px; margin-bottom: 5px;")
         sol_layout.addWidget(sol_baslik)
 
         self.txt_okul = QLineEdit("Atatürk Anadolu Lisesi")
@@ -971,25 +975,27 @@ class OrtakSinavUygulamasi(QMainWindow):
 
         # SAĞ PANEL: KAZANIM MASASI
         self.sag_panel = QFrame()
+        self.sag_panel.setObjectName("sagPanel")
         self.sag_panel.setStyleSheet("""
-            QFrame { background-color: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 12px; }
-            QLabel { border: none; padding: 0px; background: transparent; color: #e6edf3; }
+            QFrame#sagPanel { background-color: #FCFBF8; border: 1px solid #DDD6C7; border-radius: 10px; }
+            QLabel { border: none; padding: 0px; background: transparent; color: #2B2E35; }
             QLineEdit, QSpinBox, QComboBox {
-                background-color: #f1f5f9;
-                color: #0f172a;
+                background-color: #F5F2EB;
+                color: #2B2E35;
                 font-weight: 700;
-                border: 1.5px solid #cbd5e1;
-                border-radius: 6px;
+                border: 1.5px solid #DDD6C7;
+                border-radius: 7px;
                 padding: 6px 10px;
                 font-size: 12.5px;
             }
             QLineEdit:focus, QSpinBox:focus, QComboBox:focus {
-                background-color: #ffffff;
-                color: #000000;
-                border: 2px solid #d4af37;
+                background-color: #FFFFFF;
+                color: #1F2228;
+                border: 2px solid #A8833D;
             }
         """)
         self.sag_layout = QVBoxLayout(self.sag_panel)
+        self.sag_layout.setContentsMargins(14, 14, 14, 14)
 
         sag_ust_bar = QHBoxLayout()
         self.lbl_kazanim_baslik = QLabel("<b>Soru Puanları ve MEB Kazanım Eşleştirmesi:</b>")
@@ -997,12 +1003,12 @@ class OrtakSinavUygulamasi(QMainWindow):
         sag_ust_bar.addStretch()
 
         self.btn_eda_cek = QPushButton("📋 EDA'dan Kazanımları Çek")
-        self.btn_eda_cek.setStyleSheet("background-color: #0969da; color: white; font-weight: bold; padding: 6px 12px; border-radius: 5px;")
+        self.btn_eda_cek.setStyleSheet("background-color: #5278A3; color: #FCFBF8; font-weight: bold; padding: 7px 12px; border-radius: 7px; border: none;")
         self.btn_eda_cek.clicked.connect(self.ac_eda_kazanim_sihirbazi)
         sag_ust_bar.addWidget(self.btn_eda_cek)
 
         btn_subeleri_tazele = QPushButton("🔄 Şubeleri Çek")
-        btn_subeleri_tazele.setStyleSheet("background-color: #21262d; color: #58a6ff; font-weight: bold; padding: 6px 12px; border-radius: 5px; border: 1px solid #30363d;")
+        btn_subeleri_tazele.setStyleSheet("background-color: #E6EEF6; color: #34577D; font-weight: bold; padding: 7px 12px; border-radius: 7px; border: 1px solid #BFD2E6;")
         btn_subeleri_tazele.clicked.connect(self.sube_secici_guncelle)
         sag_ust_bar.addWidget(btn_subeleri_tazele)
         self.sag_layout.addLayout(sag_ust_bar)
@@ -1026,9 +1032,9 @@ class OrtakSinavUygulamasi(QMainWindow):
         self.alt_kontrol_kutu = QFrame()
         self.alt_kontrol_kutu.setStyleSheet("""
             QFrame {
-                background-color: #0d1117;
-                border: 1px solid #30363d;
-                border-radius: 6px;
+                background-color: #F5F2EB;
+                border: 1px solid #DDD6C7;
+                border-radius: 8px;
                 padding: 10px;
             }
         """)
@@ -1054,7 +1060,7 @@ class OrtakSinavUygulamasi(QMainWindow):
         satir1.addWidget(self.spin_soru_sayisi)
 
         self.btn_tablo_kur = QPushButton("🔄 Tabloyu Kur")
-        self.btn_tablo_kur.setStyleSheet("background-color: #21262d; color: #f1c40f; border: 1px solid #d4af37; padding: 6px 12px; font-weight: bold; border-radius: 5px;")
+        self.btn_tablo_kur.setStyleSheet("background-color: #F3EAD6; color: #74561D; border: 1px solid #DCC89B; padding: 6px 12px; font-weight: bold; border-radius: 7px;")
         self.btn_tablo_kur.clicked.connect(self.soru_tablosunu_kur)
         satir1.addWidget(self.btn_tablo_kur)
         satir1.addStretch()
@@ -1062,12 +1068,12 @@ class OrtakSinavUygulamasi(QMainWindow):
 
         satir2 = QHBoxLayout()
         self.btn_sube_kaydet = QPushButton("💾 Bu Şubenin Kazanımlarını Kaydet")
-        self.btn_sube_kaydet.setStyleSheet("background-color: #238636; color: white; padding: 9px 16px; font-weight: 900; border-radius: 5px; font-size: 12.5px;")
+        self.btn_sube_kaydet.setStyleSheet("background-color: #4E8568; color: #FCFBF8; padding: 9px 16px; font-weight: 800; border-radius: 7px; font-size: 12.5px; border: none;")
         self.btn_sube_kaydet.clicked.connect(self.aktif_subenin_kazanimlarini_kaydet)
         satir2.addWidget(self.btn_sube_kaydet)
 
         self.btn_kopyala_tum = QPushButton("📋 Bu Kazanımları Tüm Şubelere Kopyala")
-        self.btn_kopyala_tum.setStyleSheet("background-color: #8957e5; color: white; padding: 9px 16px; font-weight: bold; border-radius: 5px; font-size: 12px;")
+        self.btn_kopyala_tum.setStyleSheet("background-color: #7A6B99; color: #FCFBF8; padding: 9px 16px; font-weight: bold; border-radius: 7px; font-size: 12px; border: none;")
         self.btn_kopyala_tum.clicked.connect(self.kazanimlari_tum_subelere_kopyala)
         satir2.addWidget(self.btn_kopyala_tum)
         satir2.addStretch()
@@ -1191,14 +1197,15 @@ class OrtakSinavUygulamasi(QMainWindow):
         aktif_sube = self.cmb_aktif_sube.currentText()
         mevcut_kazanimlar = self.sube_kazanimlarini_al(aktif_sube)
 
-        stil_puan = "background-color: #f1f5f9; color: #0f172a; font-weight: 800; font-size: 13.5px; border: 1.5px solid #cbd5e1; border-radius: 4px; padding: 4px;"
-        stil_kazanim = "background-color: #f8fafc; color: #0f172a; font-weight: 600; font-size: 13px; border: 1.5px solid #cbd5e1; border-radius: 4px; padding: 6px 10px;"
+        stil_puan = "background-color: #FCFBF8; color: #2B2E35; font-weight: 800; font-size: 13.5px; border: 1.5px solid #DDD6C7; border-radius: 6px; padding: 4px;"
+        stil_kazanim = "background-color: #FCFBF8; color: #2B2E35; font-weight: 600; font-size: 13px; border: 1.5px solid #DDD6C7; border-radius: 6px; padding: 6px 10px;"
 
         for i in range(soru_sayisi):
             item_no = QTableWidgetItem(f"Soru {i+1}")
             item_no.setFlags(Qt.ItemFlag.ItemIsEnabled)
             item_no.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
-            item_no.setForeground(Qt.GlobalColor.white)
+            item_no.setForeground(QColor("#74561D"))
+            item_no.setBackground(QColor("#F5F2EB"))
             font_no = QFont(); font_no.setBold(True)
             item_no.setFont(font_no)
             self.tablo_kazanim.setItem(i, 0, item_no)
@@ -1242,7 +1249,7 @@ class OrtakSinavUygulamasi(QMainWindow):
         else:
             self.sube_kazanimlari[aktif_sube] = guncel_liste
 
-        renk = "#2ea043" if toplam == 100 else "#f85149"
+        renk = "#2D6246" if toplam == 100 else "#8F3D3D"
         self.lbl_toplam_puan.setText(f"<b style='color:{renk}; font-size:14px;'>Toplam Puan: {toplam} / 100</b>")
         self.veritabanini_kaydet()
 
@@ -1326,22 +1333,22 @@ class OrtakSinavUygulamasi(QMainWindow):
         ust_bar = QHBoxLayout()
         
         btn_ekle = QPushButton("➕ e-Okul'dan Şube Çek")
-        btn_ekle.setStyleSheet("background-color: #8957e5; color: white; font-weight: bold; padding: 9px 16px; border-radius: 6px;")
+        btn_ekle.setStyleSheet("background-color: #7A6B99; color: #FCFBF8; font-weight: bold; padding: 9px 16px; border-radius: 8px; border: none;")
         btn_ekle.clicked.connect(self.ac_akilli_ekleme_sihirbazi)
         ust_bar.addWidget(btn_ekle)
 
         btn_sil = QPushButton("🗑️ Bu Şubeyi Sil")
-        btn_sil.setStyleSheet("background-color: #b91c1c; color: white; font-weight: bold; padding: 9px 14px; border-radius: 6px;")
+        btn_sil.setStyleSheet("background-color: #F5E6E6; color: #8F3D3D; font-weight: bold; padding: 9px 14px; border-radius: 8px; border: 1px solid #DFBABA;")
         btn_sil.clicked.connect(self.aktif_subeyi_sil)
         ust_bar.addWidget(btn_sil)
 
-        btn_telefona_gonder = QPushButton("📲 Sınavı & Sınıfları Telefona Gönder")
-        btn_telefona_gonder.setStyleSheet("background-color: #0969da; color: white; font-weight: bold; padding: 9px 16px; border-radius: 6px;")
+        btn_telefona_gonder = QPushButton("📲 Sınavı && Sınıfları Telefona Gönder")
+        btn_telefona_gonder.setStyleSheet("background-color: #5278A3; color: #FCFBF8; font-weight: bold; padding: 9px 16px; border-radius: 8px; border: none;")
         btn_telefona_gonder.clicked.connect(self.sinavi_telefona_gonder)
         ust_bar.addWidget(btn_telefona_gonder)
 
         btn_buluttan_cek = QPushButton("☁️ Telefondaki Notları Buluttan Çek")
-        btn_buluttan_cek.setStyleSheet("background-color: #238636; color: white; font-weight: 900; padding: 9px 18px; border-radius: 6px; font-size: 13px;")
+        btn_buluttan_cek.setStyleSheet("background-color: #4E8568; color: #FCFBF8; font-weight: 800; padding: 9px 18px; border-radius: 8px; font-size: 13px; border: none;")
         btn_buluttan_cek.clicked.connect(self.buluttan_notlari_otomatik_cek)
         ust_bar.addWidget(btn_buluttan_cek)
 
@@ -1350,9 +1357,9 @@ class OrtakSinavUygulamasi(QMainWindow):
 
         self.tab_siniflar = QTabWidget()
         self.tab_siniflar.setStyleSheet("""
-            QTabWidget::pane { border: 1px solid #30363d; background-color: #161b22; border-radius: 8px; }
-            QTabBar::tab { background-color: #21262d; color: #8b949e; font-weight: bold; padding: 8px 18px; font-size: 12px; border-top-left-radius: 6px; border-top-right-radius: 6px; margin-right: 3px; }
-            QTabBar::tab:selected { background-color: #161b22; color: #d4af37; border-top: 2px solid #d4af37; }
+            QTabWidget::pane { border: 1px solid #DDD6C7; background-color: #FCFBF8; border-radius: 10px; }
+            QTabBar::tab { background-color: #ECE7DD; color: #686E7A; font-weight: bold; padding: 8px 18px; font-size: 12px; border-top-left-radius: 8px; border-top-right-radius: 8px; margin-right: 3px; border: 1px solid #DDD6C7; border-bottom: none; }
+            QTabBar::tab:selected { background-color: #FCFBF8; color: #74561D; border-top: 2.5px solid #A8833D; }
         """)
         layout.addWidget(self.tab_siniflar)
 
@@ -1773,7 +1780,7 @@ class OrtakSinavUygulamasi(QMainWindow):
         layout.addWidget(rehber)
 
         kontrol_frame = QFrame()
-        kontrol_frame.setStyleSheet("background-color: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 12px;")
+        kontrol_frame.setStyleSheet("background-color: #FCFBF8; border: 1px solid #DDD6C7; border-radius: 10px; padding: 12px;")
         cf_outer = QVBoxLayout(kontrol_frame)
         cf_outer.setSpacing(10)
 
@@ -1787,18 +1794,18 @@ class OrtakSinavUygulamasi(QMainWindow):
             "4. Not Kutusu",
             "5. Not Kutusu"
         ])
-        self.cmb_eokul_sutun.setStyleSheet("background-color: #f1f5f9; color: #0f172a; font-weight: 700; padding: 6px 10px; border-radius: 6px;")
+        self.cmb_eokul_sutun.setStyleSheet("background-color: #F5F2EB; color: #2B2E35; font-weight: 700; padding: 6px 10px; border-radius: 7px; border: 1px solid #DDD6C7;")
         ayar_satir.addWidget(self.cmb_eokul_sutun)
 
         ayar_satir.addSpacing(18)
         self.chk_eokul_girmedi_g = QCheckBox("Sınava girmeyenlere 'G' yaz (işaretsizse boş bırak)")
-        self.chk_eokul_girmedi_g.setStyleSheet("color: #e6edf3; font-weight: 600; font-size: 12px;")
+        self.chk_eokul_girmedi_g.setStyleSheet("color: #2B2E35; font-weight: 600; font-size: 12px;")
         ayar_satir.addWidget(self.chk_eokul_girmedi_g)
         ayar_satir.addStretch()
         cf_outer.addLayout(ayar_satir)
 
         btn_kodu_uret = QPushButton("⚡ e-Okul Aktarım Kodunu Kopyala (Büyük Sınıf Korumalı)")
-        btn_kodu_uret.setStyleSheet("background-color: #da3633; color: white; font-weight: bold; font-size: 13.5px; padding: 12px 22px; border-radius: 6px;")
+        btn_kodu_uret.setStyleSheet("background-color: #2F333B; color: #F4E6C3; font-weight: bold; font-size: 13.5px; padding: 12px 22px; border-radius: 8px; border: none;")
         btn_kodu_uret.clicked.connect(self.eokul_kodunu_panoya_kopyala)
         cf_outer.addWidget(btn_kodu_uret)
 
@@ -1807,7 +1814,7 @@ class OrtakSinavUygulamasi(QMainWindow):
         layout.addWidget(QLabel("<b>e-Okul'a Enjekte Edilecek Güvenli Asenkron Konsol Kodu:</b>"))
         self.txt_eokul_kod_onizleme = QTextEdit()
         self.txt_eokul_kod_onizleme.setReadOnly(True)
-        self.txt_eokul_kod_onizleme.setStyleSheet("font-family: monospace; font-size: 11px; background-color: #0d1117; color: #58a6ff; border: 1px solid #30363d; border-radius: 6px;")
+        self.txt_eokul_kod_onizleme.setStyleSheet("font-family: monospace; font-size: 11px; background-color: #2B2E35; color: #EAE4D7; border: 1px solid #DDD6C7; border-radius: 8px; padding: 8px;")
         layout.addWidget(self.txt_eokul_kod_onizleme)
 
         return widget
@@ -2059,7 +2066,7 @@ class OrtakSinavUygulamasi(QMainWindow):
         layout.addWidget(rehber)
 
         rapor_kart = QFrame()
-        rapor_kart.setStyleSheet("background-color: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 20px;")
+        rapor_kart.setStyleSheet("background-color: #FCFBF8; border: 1px solid #DDD6C7; border-radius: 10px; padding: 20px;")
         rk_layout = QVBoxLayout(rapor_kart)
 
         aciklama = QLabel(
@@ -2068,11 +2075,11 @@ class OrtakSinavUygulamasi(QMainWindow):
             "• <b>MEB PDF Analiz Raporları:</b> Girmeyenleri ortalamadan düşen, müdür ve öğretmen imzalı resmî analiz çıktısı basılır.<br>"
             "• <b>Otomatik Klasörleme:</b> Masaüstünüzde ders adına özel açılan klasör işlem bitince ekranda açılır."
         )
-        aciklama.setStyleSheet("font-size: 11.5px; line-height: 1.5; color: #8b949e;")
+        aciklama.setStyleSheet("font-size: 12px; line-height: 1.55; color: #5C626E; border: none;")
         rk_layout.addWidget(aciklama)
 
         btn_kaydet = QPushButton("📦 Masaüstüne Klasör Aç ve Tüm Raporları Kaydet (Excel + PDF)")
-        btn_kaydet.setStyleSheet("background-color: #238636; color: white; font-weight: bold; font-size: 14px; padding: 14px; border-radius: 6px;")
+        btn_kaydet.setStyleSheet("background-color: #4E8568; color: #FCFBF8; font-weight: bold; font-size: 14px; padding: 14px; border-radius: 8px; border: none;")
         btn_kaydet.clicked.connect(self.toplu_raporlari_masaustune_kaydet)
         rk_layout.addWidget(btn_kaydet)
 
@@ -2127,16 +2134,16 @@ class OrtakSinavUygulamasi(QMainWindow):
         self.tablo_onizleme.horizontalHeader().setSectionResizeMode(1, QHeaderView.ResizeMode.Stretch)
         self.tablo_onizleme.setStyleSheet("""
             QTableWidget {
-                background-color: #161b22;
-                border: 1px solid #30363d;
-                border-radius: 6px;
-                gridline-color: #30363d;
+                background-color: #FCFBF8;
+                border: 1px solid #DDD6C7;
+                border-radius: 8px;
+                gridline-color: #E5DFD2;
             }
             QHeaderView::section {
-                background-color: #21262d;
-                color: #d4af37;
+                background-color: #ECE7DD;
+                color: #4A4E57;
                 font-weight: bold;
-                border: 1px solid #30363d;
+                border: 1px solid #DDD6C7;
                 padding: 6px;
             }
         """)
@@ -2234,13 +2241,13 @@ class OrtakSinavUygulamasi(QMainWindow):
             for r, ogr in enumerate(ogrenciler):
                 item_o_no = QTableWidgetItem(ogr["no"])
                 item_o_no.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
-                item_o_no.setBackground(QColor("#161b22"))
-                item_o_no.setForeground(QColor("#f1c40f"))
+                item_o_no.setBackground(QColor("#FCFBF8"))
+                item_o_no.setForeground(QColor("#74561D"))
                 f_k = QFont(); f_k.setBold(True); item_o_no.setFont(f_k)
 
                 item_o_ad = QTableWidgetItem(ogr["ad_soyad"])
-                item_o_ad.setBackground(QColor("#161b22"))
-                item_o_ad.setForeground(QColor("#ffffff"))
+                item_o_ad.setBackground(QColor("#FCFBF8"))
+                item_o_ad.setForeground(QColor("#2B2E35"))
                 item_o_ad.setFont(f_k)
 
                 self.tablo_onizleme.setItem(r, 0, item_o_no)
@@ -2313,20 +2320,20 @@ class OrtakSinavUygulamasi(QMainWindow):
         if self.sinav_formati == "tek_puan":
             tablo.setColumnWidth(3, 160)
 
-        tablo.setStyleSheet("QTableWidget { background-color: #161b22; gridline-color: #30363d; border: 1px solid #30363d; border-radius: 8px; }")
+        tablo.setStyleSheet("QTableWidget { background-color: #FCFBF8; gridline-color: #E5DFD2; border: 1px solid #DDD6C7; border-radius: 10px; }")
 
         for satir, ogr in enumerate(ogrenciler):
             item_no = QTableWidgetItem(ogr["no"])
             item_no.setFlags(Qt.ItemFlag.ItemIsEnabled)
             item_no.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
-            item_no.setBackground(QColor("#161b22"))
-            item_no.setForeground(QColor("#f1c40f"))
+            item_no.setBackground(QColor("#FCFBF8"))
+            item_no.setForeground(QColor("#74561D"))
             item_no.setFont(kalin_font)
 
             item_ad = QTableWidgetItem(ogr["ad_soyad"])
             item_ad.setFlags(Qt.ItemFlag.ItemIsEnabled)
-            item_ad.setBackground(QColor("#161b22"))
-            item_ad.setForeground(QColor("#ffffff"))
+            item_ad.setBackground(QColor("#FCFBF8"))
+            item_ad.setForeground(QColor("#2B2E35"))
             item_ad.setFont(kalin_font)
 
             tablo.setItem(satir, 0, item_no)
@@ -2337,11 +2344,11 @@ class OrtakSinavUygulamasi(QMainWindow):
             cmb_durum.addItems(["Girdi", "Girmedi"])
             cmb_durum.setStyleSheet("""
                 QComboBox {
-                    background-color: #21262d;
-                    color: #58a6ff;
+                    background-color: #F5F2EB;
+                    color: #34577D;
                     font-weight: bold;
-                    border: 1px solid #30363d;
-                    border-radius: 4px;
+                    border: 1px solid #DDD6C7;
+                    border-radius: 6px;
                     padding: 2px 5px;
                 }
             """)
@@ -2350,10 +2357,10 @@ class OrtakSinavUygulamasi(QMainWindow):
             if self.sinav_formati == "soru_bazli":
                 item_toplam = QTableWidgetItem("")
                 item_toplam.setFlags(Qt.ItemFlag.ItemIsEnabled)
-                item_toplam.setBackground(QColor("#21262d"))
+                item_toplam.setBackground(QColor("#E5F0EA"))
                 item_toplam.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
                 item_toplam.setFont(kalin_font)
-                item_toplam.setForeground(QColor("#2ea043"))
+                item_toplam.setForeground(QColor("#2D6246"))
                 tablo.setItem(satir, 3 + soru_sayisi, item_toplam)
 
                 for s in range(soru_sayisi):
@@ -2379,17 +2386,19 @@ class OrtakSinavUygulamasi(QMainWindow):
 
         satir_son = len(ogrenciler)
         it_cizgi = QTableWidgetItem("---")
-        it_cizgi.setBackground(QColor("#161b22")); it_cizgi.setForeground(QColor("#8b949e"))
+        it_cizgi.setBackground(QColor("#ECE7DD")); it_cizgi.setForeground(QColor("#686E7A"))
         tablo.setItem(satir_son, 0, it_cizgi)
 
         lbl_ort = QTableWidgetItem("BAŞARI YÜZDESİ (%)" if self.sinav_formati == "soru_bazli" else "SINIF ORTALAMASI")
-        lbl_ort.setFont(kalin_font); lbl_ort.setBackground(QColor("#161b22")); lbl_ort.setForeground(QColor("#ffffff"))
+        lbl_ort.setFont(kalin_font); lbl_ort.setBackground(QColor("#ECE7DD")); lbl_ort.setForeground(QColor("#2B2E35"))
         tablo.setItem(satir_son, 1, lbl_ort)
-        tablo.setItem(satir_son, 2, QTableWidgetItem(""))
+        it_bos = QTableWidgetItem("")
+        it_bos.setBackground(QColor("#ECE7DD"))
+        tablo.setItem(satir_son, 2, it_bos)
 
         for col_idx in range(3, len(basliklar)):
             it = QTableWidgetItem("%0.0" if self.sinav_formati == "soru_bazli" else "0.0")
-            it.setFont(kalin_font); it.setBackground(QColor("#161b22")); it.setForeground(QColor("#2ea043")); it.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
+            it.setFont(kalin_font); it.setBackground(QColor("#ECE7DD")); it.setForeground(QColor("#2D6246")); it.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
             tablo.setItem(satir_son, col_idx, it)
 
         layout.addWidget(tablo)
