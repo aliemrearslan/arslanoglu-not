@@ -231,7 +231,7 @@ def _ust_baslik_bloklari(okul, alt_satir, pt):
     )
 
 
-def sinav_word_paketi_uret(kurum, sinav, sorular_detay, hedef_klasor, duzen_ayarlari=None):
+def sinav_word_paketi_uret(kurum, sinav, sorular_detay, hedef_klasor, duzen_ayarlari=None, kitapcik_tipi="", dosya_onek=""):
     """
     4'lü tam düzenlenebilir Microsoft Word (.docx) paketini üretir:
       1_Sinav_Soru_Kitapcigi.docx  (Her sorunun üstünde soluk renkte kazanım + puan kutuları + öğretmen adı)
@@ -244,6 +244,8 @@ def sinav_word_paketi_uret(kurum, sinav, sorular_detay, hedef_klasor, duzen_ayar
     pt = float(ay["yazi_boyutu"])
     kazanim_goster = bool(ay["kazanim_goster"])
     sure = str(ay.get("sinav_suresi") or "40 Dakika")
+    kt = str(kitapcik_tipi or "").strip().upper()
+    kt_baslik = f" · KİTAPÇIK TÜRÜ: {kt}" if kt in ("A", "B") else (" · BEP SINAVI" if kt == "BEP" else "")
 
     okul = tr_upper(kurum.get("okul") or "OKUL ADI BELİRTİLMEDİ")
     ogrt = kurum.get("ogretmen") or "Ders Öğretmeni"
@@ -254,7 +256,8 @@ def sinav_word_paketi_uret(kurum, sinav, sorular_detay, hedef_klasor, duzen_ayar
     sinav_ad_ust = tr_upper(sinav_ad)
     egitim_yili = _egitim_yili_metni()
     tarih = datetime.now().strftime("%d.%m.%Y")
-    toplam_puan = sum(int(s.get("puan", 0) or 0) for s in sorular_detay)
+    normal_top = sum(int(s.get("puan", 0) or 0) for s in sorular_detay if not s.get("bonus"))
+    toplam_puan = normal_top if normal_top > 0 else sum(int(s.get("puan", 0) or 0) for s in sorular_detay)
 
     # -----------------------------------------------------------------
     # 1. SINAV SORU KİTAPÇIĞI (.docx)
@@ -262,7 +265,7 @@ def sinav_word_paketi_uret(kurum, sinav, sorular_detay, hedef_klasor, duzen_ayar
     parcalar = [
         _ust_baslik_bloklari(
             okul,
-            f"{egitim_yili} EĞİTİM-ÖĞRETİM YILI · {ders_ust} DERSİ {sinav_ad_ust}",
+            f"{egitim_yili} EĞİTİM-ÖĞRETİM YILI · {ders_ust} DERSİ {sinav_ad_ust}{kt_baslik}",
             pt,
         ),
         _tablo_xml(
@@ -308,13 +311,13 @@ def sinav_word_paketi_uret(kurum, sinav, sorular_detay, hedef_klasor, duzen_ayar
                     {"runs": _run_xml(f"Soru {sno})", bold=True, size_pt=pt + 0.3, color="1F2228")},
                     {
                         "runs": (
-                            _run_xml(f"[{puan} Puan]   ", bold=True, size_pt=max(8.0, pt - 1.0), color="74561D")
+                            _run_xml(f"[{'BONUS +' if s.get('bonus') else ''}{puan} Puan]   ", bold=True, size_pt=max(8.0, pt - 1.0), color="74561D")
                             + _run_xml(f"Alınan: ____ / {puan}", size_pt=max(8.0, pt - 1.0), color="555555")
                         ),
                         "align": "right",
                     },
                 ]],
-                [6300, 3700],
+                [6000, 4006],
                 kenarliksiz=True,
             )
         )
@@ -363,14 +366,15 @@ def sinav_word_paketi_uret(kurum, sinav, sorular_detay, hedef_klasor, duzen_ayar
         )
     )
 
-    yol_kitapcik = os.path.join(hedef_klasor, "1_Sinav_Soru_Kitapcigi.docx")
+    onek = f"{dosya_onek}_" if dosya_onek else ""
+    yol_kitapcik = os.path.join(hedef_klasor, f"{onek}1_Sinav_Soru_Kitapcigi.docx")
     _docx_yaz(yol_kitapcik, "".join(parcalar), medya)
 
     # -----------------------------------------------------------------
     # 2. CEVAP ANAHTARI (.docx)
     # -----------------------------------------------------------------
     c_parcalar = [
-        _ust_baslik_bloklari(okul, f"{ders_ust} DERSİ {sinav_ad_ust} — CEVAP ANAHTARI", pt),
+        _ust_baslik_bloklari(okul, f"{ders_ust} DERSİ {sinav_ad_ust} — CEVAP ANAHTARI{kt_baslik}", pt),
     ]
     for s in sorular_detay:
         sno = s.get("soru_no", 1)
@@ -398,7 +402,7 @@ def sinav_word_paketi_uret(kurum, sinav, sorular_detay, hedef_klasor, duzen_ayar
             kenarliksiz=True,
         )
     )
-    yol_cevap = os.path.join(hedef_klasor, "2_Cevap_Anahtari.docx")
+    yol_cevap = os.path.join(hedef_klasor, f"{onek}2_Cevap_Anahtari.docx")
     _docx_yaz(yol_cevap, "".join(c_parcalar))
 
     # -----------------------------------------------------------------
@@ -438,7 +442,7 @@ def sinav_word_paketi_uret(kurum, sinav, sorular_detay, hedef_klasor, duzen_ayar
             kenarliksiz=True,
         ),
     ]
-    yol_rubrik = os.path.join(hedef_klasor, "3_Puanlama_Olcegi_Rubrik.docx")
+    yol_rubrik = os.path.join(hedef_klasor, f"{onek}3_Puanlama_Olcegi_Rubrik.docx")
     _docx_yaz(yol_rubrik, "".join(r_parcalar))
 
     # -----------------------------------------------------------------
@@ -511,7 +515,7 @@ def sinav_word_paketi_uret(kurum, sinav, sorular_detay, hedef_klasor, duzen_ayar
             kenarliksiz=True,
         ),
     ]
-    yol_onay = os.path.join(hedef_klasor, "4_Mudur_Onay_ve_Uygunluk_Belgesi.docx")
+    yol_onay = os.path.join(hedef_klasor, f"{onek}4_Mudur_Onay_ve_Uygunluk_Belgesi.docx")
     _docx_yaz(yol_onay, "".join(o_parcalar))
 
     return [yol_kitapcik, yol_cevap, yol_rubrik, yol_onay]

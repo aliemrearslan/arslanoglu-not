@@ -1,6 +1,7 @@
 import sys
 import os
 import re
+import math
 import json
 import csv
 import io
@@ -36,7 +37,8 @@ from core.ayarlar import (
     GOOGLE_SHEET_ID, GOOGLE_TABLO_CSV_LINKI, GOOGLE_TABLO_EXPORT_CSV,
     GOOGLE_TABLO_EDIT_LINKI, GITHUB_MOBIL_LINK, VERI_KLASORU, OTURUM_DOSYASI,
     normalize_tr_lower, sanitize_topic_part, hash_kimlik, kullanici_db_yolu,
-    gizli_ayarlari_yukle, dosya_adi_temizle
+    gizli_ayarlari_yukle, dosya_adi_temizle,
+    puan_sayiya, puan_metni, ogrenci_son_notu_hesapla
 )
 from core.rapor_motoru import (
     grafikli_sube_pdf_uret, zumre_telafi_tutanagi_pdf_uret,
@@ -44,8 +46,9 @@ from core.rapor_motoru import (
     sinav_gelisim_karsilastirma_pdf_uret
 )
 from core.meb_kazanim_bankasi import idare_ozet_gonder
+from core.veli_ve_arsiv import eokul_akilli_kontrol_yap, tam_idare_arsivi_uret
 from ui.paket_panelleri import (
-    ac_ayarlar_penceresi, ac_meb_kazanim_bankasi_penceresi,
+    ac_ayarlar_penceresi, ac_meb_kazanim_bankasi_penceresi, ac_veli_mesaj_penceresi,
     KelebekVePerformansPaneli, SinavKagidiVeAIStudyoPaneli
 )
 
@@ -259,10 +262,13 @@ class GirisPenceresi(QDialog):
 
 
 # =====================================================================
-# 2. HIZLI NOT KUTUCUĞU
+# 2. HIZLI NOT KUTUCUĞU (0.5 BUÇUKLU PUAN + DİKEY OKUMA + EK PUAN DESTEKLİ)
 # =====================================================================
 class HizliNotKutusu(QLineEdit):
-    def __init__(self, satir, sutun, toplam_satir, ilk_soru_sutun, son_soru_sutun, tablo, hesapla_callback, max_puan=100):
+    def __init__(
+        self, satir, sutun, toplam_satir, ilk_soru_sutun, son_soru_sutun,
+        tablo, hesapla_callback, max_puan=100, dikey_mod_fn=None, ek_modu=False, son_not_modu=False
+    ):
         super().__init__()
         self.satir = satir
         self.sutun = sutun
@@ -271,64 +277,120 @@ class HizliNotKutusu(QLineEdit):
         self.son_soru_sutun = son_soru_sutun
         self.tablo = tablo
         self.hesapla_callback = hesapla_callback
-        self.max_puan = max(1, int(max_puan)) if str(max_puan).isdigit() else 100
+        self.dikey_mod_fn = dikey_mod_fn
+        self.ek_modu = ek_modu
+        self.son_not_modu = son_not_modu
+        try:
+            self.max_puan = max(1.0, float(max_puan))
+        except Exception:
+            self.max_puan = 100.0
 
-        self.setMaxLength(3)
+        self.setMaxLength(5)
         self.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.setText("")
-        self.setToolTip(f"Maksimum Puan: {self.max_puan}")
+        if ek_modu:
+            self.setToolTip("Manuel ek/kanaat puanı (örn: +2, +5, -3)")
+            self.setPlaceholderText("±0")
+        elif son_not_modu:
+            self.setToolTip("Son notu elle değiştirebilirsiniz (Ek puan otomatik ayarlanır)")
+        else:
+            self.setToolTip(f"Maksimum Puan: {puan_metni(self.max_puan)} (buçuklu giriş: 7.5 veya 7,5)")
 
-        self._normal_stil = """
-            QLineEdit {
-                background-color: #FCFBF8;
-                color: #2B2E35;
-                font-weight: 800;
-                font-size: 13.5px;
-                border: 1.5px solid #DDD6C7;
-                border-radius: 6px;
-                padding: 2px;
-            }
-            QLineEdit:focus {
-                background-color: #FFFFFF;
-                border: 2px solid #A8833D;
-                color: #1F2228;
-            }
-            QLineEdit:disabled {
-                background-color: #EBE6DC;
-                color: #9A958A;
-                border: 1px solid #DDD6C7;
-            }
-        """
+        if son_not_modu:
+            self._normal_stil = """
+                QLineEdit {
+                    background-color: #E5F0EA;
+                    color: #2D6246;
+                    font-weight: 900;
+                    font-size: 13.5px;
+                    border: 1.5px solid #B9D4C5;
+                    border-radius: 6px;
+                    padding: 2px;
+                }
+                QLineEdit:focus { background-color: #FFFFFF; border: 2px solid #4E8568; color: #1F2228; }
+                QLineEdit:disabled { background-color: #EBE6DC; color: #9A958A; border: 1px solid #DDD6C7; }
+            """
+        elif ek_modu:
+            self._normal_stil = """
+                QLineEdit {
+                    background-color: #F8F3E6;
+                    color: #74561D;
+                    font-weight: 800;
+                    font-size: 12.5px;
+                    border: 1.5px solid #DCC89B;
+                    border-radius: 6px;
+                    padding: 2px;
+                }
+                QLineEdit:focus { background-color: #FFFFFF; border: 2px solid #A8833D; color: #1F2228; }
+                QLineEdit:disabled { background-color: #EBE6DC; color: #9A958A; border: 1px solid #DDD6C7; }
+            """
+        else:
+            self._normal_stil = """
+                QLineEdit {
+                    background-color: #FCFBF8;
+                    color: #2B2E35;
+                    font-weight: 800;
+                    font-size: 13.5px;
+                    border: 1.5px solid #DDD6C7;
+                    border-radius: 6px;
+                    padding: 2px;
+                }
+                QLineEdit:focus { background-color: #FFFFFF; border: 2px solid #A8833D; color: #1F2228; }
+                QLineEdit:disabled { background-color: #EBE6DC; color: #9A958A; border: 1px solid #DDD6C7; }
+            """
         self.setStyleSheet(self._normal_stil)
         self.textEdited.connect(self.karakter_kontrol)
 
     def karakter_kontrol(self, metin):
-        temiz = re.sub(r'[^0-9]', '', metin)
+        ham = metin.replace(",", ".")
+        if self.ek_modu:
+            temiz = re.sub(r'[^0-9.+\-]', '', ham)
+            if len(temiz) > 1:
+                ilk = temiz[0] if temiz[0] in "+-" else ""
+                kalan = re.sub(r'[+\-]', '', temiz[1:] if ilk else temiz)
+                temiz = ilk + kalan
+        else:
+            temiz = re.sub(r'[^0-9.]', '', ham)
+
+        if temiz.count(".") > 1:
+            ilk_n = temiz.find(".")
+            temiz = temiz[:ilk_n + 1] + temiz[ilk_n + 1:].replace(".", "")
+
         if temiz != metin:
             self.blockSignals(True)
             self.setText(temiz)
             self.blockSignals(False)
             metin = temiz
 
-        if metin.isdigit():
-            val = int(metin)
-            if val > self.max_puan:
-                val = self.max_puan
-                metin = str(val)
-                self.blockSignals(True)
-                self.setText(metin)
-                self.blockSignals(False)
-                self.setStyleSheet("QLineEdit { background-color: #F5E6E6; color: #8F3D3D; font-weight: 800; font-size: 13.5px; border: 2px solid #B96363; border-radius: 6px; padding: 2px; }")
-                QTimer.singleShot(320, lambda: self.setStyleSheet(self._normal_stil))
+        val = puan_sayiya(metin)
+        if val is not None:
+            if self.ek_modu:
+                if val > 100:
+                    val = 100.0
+                elif val < -100:
+                    val = -100.0
+            else:
+                if val > self.max_puan:
+                    val = self.max_puan
+                    metin = puan_metni(val)
+                    self.blockSignals(True)
+                    self.setText(metin)
+                    self.blockSignals(False)
+                    self.setStyleSheet("QLineEdit { background-color: #F5E6E6; color: #8F3D3D; font-weight: 800; font-size: 13.5px; border: 2px solid #B96363; border-radius: 6px; padding: 2px; }")
+                    QTimer.singleShot(320, lambda: self.setStyleSheet(self._normal_stil))
 
             if self.hesapla_callback:
                 self.hesapla_callback()
+
+            # Ondalık giriş veya Ek/Son Not kutusunda otomatik atlama yapma (öğretmen rahatça yazabilsin)
+            if self.ek_modu or self.son_not_modu or "." in metin:
+                return
 
             if self.max_puan >= 100:
                 if len(metin) >= 3 or val == 100 or (len(metin) == 2 and val > 10):
                     self.sonraki_kutucuga_gec()
             else:
-                max_hane = len(str(self.max_puan))
+                max_hane = len(str(int(self.max_puan)))
                 if len(metin) >= max_hane or val == self.max_puan or (val > 0 and val * 10 > self.max_puan):
                     self.sonraki_kutucuga_gec()
         else:
@@ -336,32 +398,41 @@ class HizliNotKutusu(QLineEdit):
                 self.hesapla_callback()
 
     def sonraki_kutucuga_gec(self):
-        hedef_satir = self.satir
-        hedef_sutun = self.sutun + 1
-        if self.ilk_soru_sutun == self.son_soru_sutun:
+        dikey = bool(self.dikey_mod_fn and self.dikey_mod_fn())
+        if dikey or self.ek_modu or self.son_not_modu or self.ilk_soru_sutun == self.son_soru_sutun:
             hedef_satir = self.satir + 1
-            hedef_sutun = self.ilk_soru_sutun
-        elif hedef_sutun > self.son_soru_sutun:
-            hedef_sutun = self.ilk_soru_sutun
-            hedef_satir = self.satir + 1
+            hedef_sutun = self.sutun
+            if hedef_satir >= self.toplam_satir and not (self.ek_modu or self.son_not_modu):
+                hedef_satir = 0
+                hedef_sutun = self.sutun + 1
+                if hedef_sutun > self.son_soru_sutun:
+                    return
+        else:
+            hedef_satir = self.satir
+            hedef_sutun = self.sutun + 1
+            if hedef_sutun > self.son_soru_sutun:
+                hedef_sutun = self.ilk_soru_sutun
+                hedef_satir = self.satir + 1
 
-        if hedef_satir < self.toplam_satir:
+        if 0 <= hedef_satir < self.toplam_satir:
             kutu = self.tablo.cellWidget(hedef_satir, hedef_sutun)
             if kutu and kutu.isEnabled():
                 kutu.setFocus()
                 kutu.selectAll()
 
     def onceki_kutucuga_gec(self):
-        hedef_satir = self.satir
-        hedef_sutun = self.sutun - 1
-        if self.ilk_soru_sutun == self.son_soru_sutun:
+        dikey = bool(self.dikey_mod_fn and self.dikey_mod_fn())
+        if dikey or self.ek_modu or self.son_not_modu or self.ilk_soru_sutun == self.son_soru_sutun:
             hedef_satir = self.satir - 1
-            hedef_sutun = self.ilk_soru_sutun
-        elif hedef_sutun < self.ilk_soru_sutun:
-            hedef_sutun = self.son_soru_sutun
-            hedef_satir = self.satir - 1
+            hedef_sutun = self.sutun
+        else:
+            hedef_satir = self.satir
+            hedef_sutun = self.sutun - 1
+            if hedef_sutun < self.ilk_soru_sutun:
+                hedef_sutun = self.son_soru_sutun
+                hedef_satir = self.satir - 1
 
-        if hedef_satir >= 0:
+        if 0 <= hedef_satir < self.toplam_satir:
             kutu = self.tablo.cellWidget(hedef_satir, hedef_sutun)
             if kutu and kutu.isEnabled():
                 kutu.setFocus()
@@ -410,10 +481,12 @@ class OrtakSinavUygulamasi(QMainWindow):
             "ogretmen": self.kullanici_adi,
             "mudur": ""
         }
-        self.sinif_havuzu = {}   # {"9-A": [{"no": "101", "ad_soyad": "Ali Yılmaz"}]}
+        self.sinif_havuzu = {}   # {"9-A": [{"no": "101", "ad_soyad": "Ali Yılmaz", "bep": False}]}
         self.sinavlar = {}       # {sinav_id: {...}}
         self.aktif_sinav_id = ""
         self._sube_checkboxlari = {}
+        self.okuma_yonu_dikey = False
+        self._not_undo_stack = []
 
         # Gecikmeli (debounced) disk kaydı
         self.save_timer = QTimer(self)
@@ -521,9 +594,13 @@ class OrtakSinavUygulamasi(QMainWindow):
                     for s in range(s_sayisi):
                         kutu = tablo.cellWidget(r, 3 + s)
                         puanlar.append(kutu.text().strip() if kutu else "")
+                    ek_kutu = tablo.cellWidget(r, 3 + s_sayisi)
+                    ek_txt = ek_kutu.text().strip() if ek_kutu else ""
+                    ek_val = puan_sayiya(ek_txt)
                     mevcut = sube_not.get(no, {})
                     sube_not[no] = {
                         "scores": puanlar,
+                        "ek_puan": ek_val if ek_val is not None else 0,
                         "tek_not": mevcut.get("tek_not", ""),
                         "durum": durum
                     }
@@ -540,6 +617,7 @@ class OrtakSinavUygulamasi(QMainWindow):
                     mevcut = sube_not.get(no, {})
                     sube_not[no] = {
                         "scores": mevcut.get("scores", []),
+                        "ek_puan": mevcut.get("ek_puan", 0),
                         "tek_not": tek_not,
                         "durum": durum
                     }
@@ -967,11 +1045,13 @@ class OrtakSinavUygulamasi(QMainWindow):
         ust.addWidget(btn_ogr_sil)
         rl.addLayout(ust)
 
-        self.tablo_havuz_ogr = QTableWidget(0, 2)
-        self.tablo_havuz_ogr.setHorizontalHeaderLabels(["Okul No", "Adı Soyadı"])
+        self.tablo_havuz_ogr = QTableWidget(0, 3)
+        self.tablo_havuz_ogr.setHorizontalHeaderLabels(["Okul No", "Adı Soyadı", "BEP"])
         self.tablo_havuz_ogr.horizontalHeader().setSectionResizeMode(0, QHeaderView.ResizeMode.Fixed)
-        self.tablo_havuz_ogr.setColumnWidth(0, 120)
+        self.tablo_havuz_ogr.setColumnWidth(0, 115)
         self.tablo_havuz_ogr.horizontalHeader().setSectionResizeMode(1, QHeaderView.ResizeMode.Stretch)
+        self.tablo_havuz_ogr.horizontalHeader().setSectionResizeMode(2, QHeaderView.ResizeMode.Fixed)
+        self.tablo_havuz_ogr.setColumnWidth(2, 75)
         self.tablo_havuz_ogr.verticalHeader().setVisible(False)
         self.tablo_havuz_ogr.setSelectionBehavior(QTableWidget.SelectionBehavior.SelectRows)
         rl.addWidget(self.tablo_havuz_ogr)
@@ -1022,6 +1102,21 @@ class OrtakSinavUygulamasi(QMainWindow):
             i_ad.setFlags(Qt.ItemFlag.ItemIsEnabled | Qt.ItemFlag.ItemIsSelectable)
             self.tablo_havuz_ogr.setItem(r, 0, i_no)
             self.tablo_havuz_ogr.setItem(r, 1, i_ad)
+
+            bep_wrap = QWidget()
+            bep_lay = QHBoxLayout(bep_wrap)
+            bep_lay.setContentsMargins(0, 0, 0, 0)
+            bep_lay.setAlignment(Qt.AlignmentFlag.AlignCenter)
+            chk_bep = QCheckBox()
+            chk_bep.setChecked(bool(o.get("bep", False)))
+            chk_bep.setToolTip("Kaynaştırma / BEP öğrencisi olarak işaretle")
+            chk_bep.stateChanged.connect(lambda st, ogr_ref=o: self._ogrenci_bep_degisti(ogr_ref, st))
+            bep_lay.addWidget(chk_bep)
+            self.tablo_havuz_ogr.setCellWidget(r, 2, bep_wrap)
+
+    def _ogrenci_bep_degisti(self, ogr_ref, state):
+        ogr_ref["bep"] = (state == Qt.CheckState.Checked.value or bool(state))
+        self.veritabanini_kaydet(force=True)
 
     def manuel_ogrenci_ekle(self):
         cur = self.lst_subeler.currentItem()
@@ -1729,7 +1824,53 @@ class OrtakSinavUygulamasi(QMainWindow):
         w = QWidget()
         layout = QVBoxLayout(w)
         layout.setContentsMargins(0, 0, 0, 0)
-        layout.setSpacing(10)
+        layout.setSpacing(8)
+
+        # Üst Not Girişi Araç Çubuğu (Grup A: Dikey Okuma + Manuel Çan/Yuvarlama + Geri Al + Sınav Kilidi)
+        self.not_arac_kart = QFrame()
+        self.not_arac_kart.setObjectName("notAracKart")
+        self.not_arac_kart.setStyleSheet("QFrame#notAracKart { background-color: #FCFBF8; border: 1px solid #DDD6C7; border-radius: 9px; }")
+        nal = QHBoxLayout(self.not_arac_kart)
+        nal.setContentsMargins(10, 6, 10, 6)
+        nal.setSpacing(6)
+
+        self.chk_dikey_oku = QCheckBox("⬇️ Dikey (Soru Soru Oku)")
+        self.chk_dikey_oku.setToolTip("İşaretliyse Enter tuşu bir sonraki öğrencinin aynı sorusuna iner")
+        self.chk_dikey_oku.setStyleSheet("font-weight: 800; color: #34577D; background: transparent;")
+        self.chk_dikey_oku.stateChanged.connect(lambda st: setattr(self, "okuma_yonu_dikey", self.chk_dikey_oku.isChecked()))
+        nal.addWidget(self.chk_dikey_oku)
+
+        self.btn_can_ekle = QPushButton("➕ Çan / Ek Puan")
+        self.btn_can_ekle.setToolTip("Aktif şubedeki tüm öğrencilere +N veya -N puan ekle (100 tavanlı)")
+        self.btn_can_ekle.setStyleSheet("background-color: #F3EAD6; color: #74561D; border: 1px solid #DCC89B; font-weight: 800; padding: 5px 10px; border-radius: 7px; font-size: 11px;")
+        self.btn_can_ekle.clicked.connect(self.toplu_can_puan_ekle)
+        nal.addWidget(self.btn_can_ekle)
+
+        self.btn_sinir_yuvarla = QPushButton("🎯 Sınırları Yuvarla")
+        self.btn_sinir_yuvarla.setToolTip("45-49 -> 50, 68-69 -> 70, 83-84 -> 85 toplu yuvarlama")
+        self.btn_sinir_yuvarla.setStyleSheet("background-color: #E6EEF6; color: #34577D; border: 1px solid #BFD2E6; font-weight: 800; padding: 5px 10px; border-radius: 7px; font-size: 11px;")
+        self.btn_sinir_yuvarla.clicked.connect(self.sinirda_kalanlari_yuvarla)
+        nal.addWidget(self.btn_sinir_yuvarla)
+
+        self.btn_bos_sifir = QPushButton("0️⃣ Boşları 0 Yap")
+        self.btn_bos_sifir.setStyleSheet("background-color: #ECE7DD; color: #2B2E35; border: 1px solid #CFC6B5; font-weight: 800; padding: 5px 9px; border-radius: 7px; font-size: 11px;")
+        self.btn_bos_sifir.clicked.connect(self.bos_puanlari_sifirla)
+        nal.addWidget(self.btn_bos_sifir)
+
+        self.btn_geri_al = QPushButton("↩️ Geri Al")
+        self.btn_geri_al.setStyleSheet("background-color: #F5E6E6; color: #8F3D3D; border: 1px solid #DFBABA; font-weight: 800; padding: 5px 9px; border-radius: 7px; font-size: 11px;")
+        self.btn_geri_al.clicked.connect(self.not_degisikligini_geri_al)
+        nal.addWidget(self.btn_geri_al)
+
+        nal.addStretch()
+
+        self.btn_sinav_kilitle = QPushButton("🔓 Düzenlemeye Açık")
+        self.btn_sinav_kilitle.setToolTip("e-Okul'a girdikten sonra kazara değişikliği önlemek için kilitleyin")
+        self.btn_sinav_kilitle.setStyleSheet("background-color: #E5F0EA; color: #2D6246; border: 1px solid #B9D4C5; font-weight: 800; padding: 5px 11px; border-radius: 7px; font-size: 11px;")
+        self.btn_sinav_kilitle.clicked.connect(self.sinav_kilidini_degistir)
+        nal.addWidget(self.btn_sinav_kilitle)
+
+        layout.addWidget(self.not_arac_kart)
 
         self.lbl_not_bos = QLabel(
             "✏️ <b>Not girişine başlamak için:</b><br><br>"
@@ -1749,32 +1890,218 @@ class OrtakSinavUygulamasi(QMainWindow):
         layout.addWidget(self.tab_siniflar)
         return w
 
+    def _undo_snapshot_al(self):
+        sinav = self.aktif_sinav()
+        if not sinav:
+            return
+        self._aktif_tablolari_modele_yaz()
+        kopya = json.loads(json.dumps(sinav.get("notlar", {})))
+        self._not_undo_stack.append((self.aktif_sinav_id, kopya))
+        if len(self._not_undo_stack) > 15:
+            self._not_undo_stack.pop(0)
+
+    def not_degisikligini_geri_al(self):
+        sinav = self.aktif_sinav()
+        if not sinav:
+            return
+        if sinav.get("kilitli"):
+            QMessageBox.warning(self, "Kilitli Sınav 🔒", "Bu sınav kilitli! Değişiklik yapmak için önce kilidi açın.")
+            return
+        for idx in range(len(self._not_undo_stack) - 1, -1, -1):
+            sid, onceki_notlar = self._not_undo_stack[idx]
+            if sid == self.aktif_sinav_id:
+                self._not_undo_stack.pop(idx)
+                sinav["notlar"] = onceki_notlar
+                self.veritabanini_kaydet(force=True)
+                self.not_tablolarini_tazele()
+                self.rapor_ozetini_tazele()
+                QMessageBox.information(self, "Geri Alındı ↩️", "Önceki not durumuna başarıyla geri dönüldü.")
+                return
+        QMessageBox.information(self, "Bilgi", "Bu sınav için geri alınacak toplu işlem kaydı bulunmuyor.")
+
+    def sinav_kilidini_degistir(self):
+        sinav = self.aktif_sinav()
+        if not sinav:
+            return
+        sinav["kilitli"] = not bool(sinav.get("kilitli", False))
+        self.veritabanini_kaydet(force=True)
+        self.not_tablolarini_tazele()
+        self.eokul_sayfasini_tazele()
+
+    def _kilit_gorunumunu_guncelle(self, sinav):
+        kilitli = bool(sinav and sinav.get("kilitli", False))
+        for b in (self.btn_can_ekle, self.btn_sinir_yuvarla, self.btn_bos_sifir, self.btn_geri_al):
+            b.setEnabled(not kilitli)
+        if kilitli:
+            self.btn_sinav_kilitle.setText("🔒 Kilitli (e-Okul Onaylı)")
+            self.btn_sinav_kilitle.setStyleSheet("background-color: #F5E6E6; color: #8F3D3D; border: 1.5px solid #B96363; font-weight: 800; padding: 5px 11px; border-radius: 7px; font-size: 11px;")
+        else:
+            self.btn_sinav_kilitle.setText("🔓 Düzenlemeye Açık")
+            self.btn_sinav_kilitle.setStyleSheet("background-color: #E5F0EA; color: #2D6246; border: 1px solid #B9D4C5; font-weight: 800; padding: 5px 11px; border-radius: 7px; font-size: 11px;")
+
+    def _aktif_not_subesi(self):
+        idx = self.tab_siniflar.currentIndex()
+        if idx < 0:
+            return None
+        return self.tab_siniflar.tabText(idx)
+
+    def toplu_can_puan_ekle(self):
+        sinav = self.aktif_sinav()
+        sube = self._aktif_not_subesi()
+        if not sinav or not sube:
+            return
+        if sinav.get("kilitli"):
+            QMessageBox.warning(self, "Kilitli Sınav 🔒", "Önce sınav kilidini açın.")
+            return
+        ek_deger, ok = QInputDialog.getInt(
+            self, "Toplu Çan / Ek Puan ➕",
+            f"<b>{sube}</b> şubesinde sınava giren tüm öğrencilere kaç puan eklensin?\n(Düşürmek için eksi değer girebilirsiniz; sonuçlar 0–100 aralığında kalır):",
+            5, -50, 50, 1
+        )
+        if not ok or ek_deger == 0:
+            return
+        self._undo_snapshot_al()
+        formati = sinav.get("formati", "soru_bazli")
+        s_not = sinav.setdefault("notlar", {}).setdefault(sube, {})
+        etkilenen = 0
+        for o in self.sinif_havuzu.get(sube, []):
+            k = s_not.get(o["no"])
+            if not isinstance(k, dict) or k.get("durum", "Girdi") == "Girmedi":
+                continue
+            girildi, ham, eski_ek, _ = ogrenci_son_notu_hesapla(k, formati)
+            if not girildi:
+                continue
+            if formati == "soru_bazli":
+                yeni_ek = max(-ham, min(100.0 - ham, eski_ek + ek_deger))
+                k["ek_puan"] = round(yeni_ek, 2)
+            else:
+                yeni_not = max(0, min(100, int(round(ham + ek_deger))))
+                k["tek_not"] = str(yeni_not)
+            etkilenen += 1
+        self.veritabanini_kaydet(force=True)
+        self.not_tablolarini_tazele()
+        self.rapor_ozetini_tazele()
+        QMessageBox.information(self, "Uygulandı ➕", f"<b>{sube}</b> şubesinde <b>{etkilenen}</b> öğrenciye <b>{ek_deger:+d} puan</b> uygulandı.\n(İsterseniz '↩️ Geri Al' ile eski hâline dönebilirsiniz.)")
+
+    def sinirda_kalanlari_yuvarla(self):
+        sinav = self.aktif_sinav()
+        sube = self._aktif_not_subesi()
+        if not sinav or not sube:
+            return
+        if sinav.get("kilitli"):
+            QMessageBox.warning(self, "Kilitli Sınav 🔒", "Önce sınav kilidini açın.")
+            return
+
+        d = QDialog(self)
+        d.setWindowTitle(f"🎯 Sınırda Kalanları Yuvarla — {sube}")
+        d.setFixedWidth(400)
+        d.setStyleSheet("QDialog { background-color: #F5F2EB; } QLabel, QCheckBox { color: #2B2E35; font-weight: 700; }")
+        dl = QVBoxLayout(d)
+        dl.setContentsMargins(18, 16, 18, 16)
+        dl.setSpacing(10)
+        dl.addWidget(QLabel(f"<b>{sube}</b> şubesinde hangi sınır notları yukarı tamamlansın?"))
+        c50 = QCheckBox("45 – 49 arası notları 50'ye tamamla (Geçme Barajı)")
+        c50.setChecked(True)
+        c70 = QCheckBox("68 – 69 arası notları 70'e tamamla (Teşekkür Barajı)")
+        c70.setChecked(True)
+        c85 = QCheckBox("83 – 84 arası notları 85'e tamamla (Takdir Barajı)")
+        c85.setChecked(True)
+        for c in (c50, c70, c85):
+            dl.addWidget(c)
+        btn_ok = QPushButton("🎯 Seçili Sınırları Uygula")
+        btn_ok.setStyleSheet("background-color: #4E8568; color: #FCFBF8; font-weight: 800; padding: 10px; border-radius: 8px; border: none;")
+        btn_ok.clicked.connect(d.accept)
+        dl.addWidget(btn_ok)
+        if d.exec() != QDialog.DialogCode.Accepted:
+            return
+
+        self._undo_snapshot_al()
+        formati = sinav.get("formati", "soru_bazli")
+        s_not = sinav.setdefault("notlar", {}).setdefault(sube, {})
+        etkilenen = 0
+        for o in self.sinif_havuzu.get(sube, []):
+            k = s_not.get(o["no"])
+            if not isinstance(k, dict) or k.get("durum", "Girdi") == "Girmedi":
+                continue
+            girildi, ham, eski_ek, son_not = ogrenci_son_notu_hesapla(k, formati)
+            if not girildi:
+                continue
+            hedef = None
+            if c50.isChecked() and 45 <= son_not <= 49:
+                hedef = 50
+            elif c70.isChecked() and 68 <= son_not <= 69:
+                hedef = 70
+            elif c85.isChecked() and 83 <= son_not <= 84:
+                hedef = 85
+            if hedef is not None:
+                if formati == "soru_bazli":
+                    k["ek_puan"] = round(hedef - ham, 2)
+                else:
+                    k["tek_not"] = str(hedef)
+                etkilenen += 1
+        self.veritabanini_kaydet(force=True)
+        self.not_tablolarini_tazele()
+        self.rapor_ozetini_tazele()
+        QMessageBox.information(self, "Yuvarlama Tamamlandı 🎯", f"<b>{etkilenen}</b> sınırda kalan öğrencinin notu güncellendi.")
+
+    def bos_puanlari_sifirla(self):
+        sinav = self.aktif_sinav()
+        sube = self._aktif_not_subesi()
+        if not sinav or not sube or sinav.get("kilitli"):
+            return
+        self._undo_snapshot_al()
+        formati = sinav.get("formati", "soru_bazli")
+        s_not = sinav.setdefault("notlar", {}).setdefault(sube, {})
+        s_say = len(self.sinav_sube_kazanimlarini_al(sinav, sube)) if formati == "soru_bazli" else 1
+        for o in self.sinif_havuzu.get(sube, []):
+            k = s_not.setdefault(o["no"], {"scores": [], "ek_puan": 0, "tek_not": "", "durum": "Girdi"})
+            if k.get("durum", "Girdi") == "Girmedi":
+                continue
+            if formati == "soru_bazli":
+                sc = list(k.get("scores", []))
+                while len(sc) < s_say:
+                    sc.append("")
+                k["scores"] = ["0" if str(x).strip() == "" else str(x) for x in sc[:s_say]]
+            else:
+                if str(k.get("tek_not", "")).strip() == "":
+                    k["tek_not"] = "0"
+        self.veritabanini_kaydet(force=True)
+        self.not_tablolarini_tazele()
+        self.rapor_ozetini_tazele()
+
     def not_tablolarini_tazele(self):
         self._is_rebuilding = True
         try:
+            aktif_idx = max(0, self.tab_siniflar.currentIndex())
             self.tab_siniflar.clear()
             sinav = self.aktif_sinav()
+            self._kilit_gorunumunu_guncelle(sinav)
             subeler = [s for s in (sinav.get("subeler", []) if sinav else []) if s in self.sinif_havuzu]
 
             if not sinav or not subeler:
                 self.lbl_not_bos.setVisible(True)
                 self.tab_siniflar.setVisible(False)
+                self.not_arac_kart.setVisible(False)
                 return
 
             self.lbl_not_bos.setVisible(False)
             self.tab_siniflar.setVisible(True)
+            self.not_arac_kart.setVisible(True)
 
             notlar_map = sinav.get("notlar", {})
             for sube_adi in subeler:
                 ogrenciler = self.sinif_havuzu[sube_adi]
                 tablo = self._sinif_sekmesi_kur(sinav, sube_adi, ogrenciler)
                 self._tabloyu_notlarla_doldur(sinav, tablo, sube_adi, ogrenciler, notlar_map.get(sube_adi, {}))
+            if aktif_idx < self.tab_siniflar.count():
+                self.tab_siniflar.setCurrentIndex(aktif_idx)
         finally:
             self._is_rebuilding = False
 
     def _sinif_sekmesi_kur(self, sinav, sube_adi, ogrenciler):
         kalin = QFont(); kalin.setBold(True)
         formati = sinav.get("formati", "soru_bazli")
+        kilitli = bool(sinav.get("kilitli", False))
         tab_w = QWidget()
         lay = QVBoxLayout(tab_w)
         lay.setContentsMargins(10, 10, 10, 10)
@@ -1782,7 +2109,7 @@ class OrtakSinavUygulamasi(QMainWindow):
         if formati == "soru_bazli":
             soru_listesi = self.sinav_sube_kazanimlarini_al(sinav, sube_adi)
             s_sayisi = len(soru_listesi)
-            basliklar = ["Öğrenci No", "Adı Soyadı", "Durum"] + [f"S{i + 1} ({k['puan']}p)" for i, k in enumerate(soru_listesi)] + ["TOPLAM"]
+            basliklar = ["Öğrenci No", "Adı Soyadı", "Durum"] + [f"S{i + 1} ({k['puan']}p)" for i, k in enumerate(soru_listesi)] + ["Ek (+/-)", "SON NOT"]
         else:
             soru_listesi = [{"soru_no": 1, "puan": 100}]
             s_sayisi = 1
@@ -1793,15 +2120,16 @@ class OrtakSinavUygulamasi(QMainWindow):
         tablo.setHorizontalHeaderLabels(basliklar)
         tablo.verticalHeader().setDefaultSectionSize(39)
         tablo.verticalHeader().setVisible(False)
-        tablo.setColumnWidth(0, 95)
-        tablo.setColumnWidth(1, 210)
-        tablo.setColumnWidth(2, 95)
+        tablo.setColumnWidth(0, 90)
+        tablo.setColumnWidth(1, 205)
+        tablo.setColumnWidth(2, 92)
         if formati == "tek_puan":
             tablo.setColumnWidth(3, 155)
         else:
             for s in range(s_sayisi):
-                tablo.setColumnWidth(3 + s, 74)
-            tablo.setColumnWidth(3 + s_sayisi, 85)
+                tablo.setColumnWidth(3 + s, 70)
+            tablo.setColumnWidth(3 + s_sayisi, 68)
+            tablo.setColumnWidth(4 + s_sayisi, 84)
 
         for r, ogr in enumerate(ogrenciler):
             i_no = QTableWidgetItem(ogr["no"])
@@ -1811,10 +2139,11 @@ class OrtakSinavUygulamasi(QMainWindow):
             i_no.setForeground(QColor("#74561D"))
             i_no.setFont(kalin)
 
-            i_ad = QTableWidgetItem(ogr["ad_soyad"])
+            ad_goster = ogr["ad_soyad"] + ("  🧩 [BEP]" if ogr.get("bep") else "")
+            i_ad = QTableWidgetItem(ad_goster)
             i_ad.setFlags(Qt.ItemFlag.ItemIsEnabled)
-            i_ad.setBackground(QColor("#FCFBF8"))
-            i_ad.setForeground(QColor("#2B2E35"))
+            i_ad.setBackground(QColor("#E5F0EA") if ogr.get("bep") else QColor("#FCFBF8"))
+            i_ad.setForeground(QColor("#2D6246") if ogr.get("bep") else QColor("#2B2E35"))
             i_ad.setFont(kalin)
 
             tablo.setItem(r, 0, i_no)
@@ -1822,32 +2151,47 @@ class OrtakSinavUygulamasi(QMainWindow):
 
             cmb = QComboBox()
             cmb.addItems(["Girdi", "Girmedi"])
+            cmb.setEnabled(not kilitli)
             cmb.setStyleSheet("QComboBox { background-color: #F5F2EB; color: #34577D; font-weight: bold; border: 1px solid #DDD6C7; border-radius: 6px; padding: 2px 5px; }")
             tablo.setCellWidget(r, 2, cmb)
 
             if formati == "soru_bazli":
-                it_top = QTableWidgetItem("")
-                it_top.setFlags(Qt.ItemFlag.ItemIsEnabled)
-                it_top.setBackground(QColor("#E5F0EA"))
-                it_top.setForeground(QColor("#2D6246"))
-                it_top.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
-                it_top.setFont(kalin)
-                tablo.setItem(r, 3 + s_sayisi, it_top)
-
                 for s in range(s_sayisi):
                     maks = soru_listesi[s].get("puan", 10)
                     kutu = HizliNotKutusu(
                         r, 3 + s, len(ogrenciler), 3, 3 + s_sayisi - 1, tablo,
                         lambda t=tablo, n=len(ogrenciler), sc=s_sayisi, sa=sube_adi: self.canli_tablo_hesapla(t, n, sc, sa),
-                        max_puan=maks
+                        max_puan=maks,
+                        dikey_mod_fn=lambda: self.okuma_yonu_dikey,
                     )
+                    kutu.setEnabled(not kilitli)
                     tablo.setCellWidget(r, 3 + s, kutu)
+
+                # Manuel Ek / Kanaat Puanı Kutusu (+/-)
+                kutu_ek = HizliNotKutusu(
+                    r, 3 + s_sayisi, len(ogrenciler), 3 + s_sayisi, 3 + s_sayisi, tablo,
+                    lambda t=tablo, n=len(ogrenciler), sc=s_sayisi, sa=sube_adi: self.canli_tablo_hesapla(t, n, sc, sa),
+                    max_puan=100, ek_modu=True,
+                )
+                kutu_ek.setEnabled(not kilitli)
+                tablo.setCellWidget(r, 3 + s_sayisi, kutu_ek)
+
+                # Düzenlenebilir SON NOT Kutusu (Öğretmen direkt son notu yazarsa Ek Puan otomatik güncellenir!)
+                kutu_son = HizliNotKutusu(
+                    r, 4 + s_sayisi, len(ogrenciler), 4 + s_sayisi, 4 + s_sayisi, tablo,
+                    lambda t=tablo, row=r, n=len(ogrenciler), sc=s_sayisi, sa=sube_adi: self._son_not_manuel_degisti(t, row, n, sc, sa),
+                    max_puan=100, son_not_modu=True,
+                )
+                kutu_son.setEnabled(not kilitli)
+                tablo.setCellWidget(r, 4 + s_sayisi, kutu_son)
             else:
                 kutu = HizliNotKutusu(
                     r, 3, len(ogrenciler), 3, 3, tablo,
                     lambda t=tablo, n=len(ogrenciler), sa=sube_adi: self.canli_tablo_hesapla(t, n, 1, sa),
-                    max_puan=100
+                    max_puan=100,
+                    dikey_mod_fn=lambda: True,
                 )
+                kutu.setEnabled(not kilitli)
                 tablo.setCellWidget(r, 3, kutu)
 
             cmb.currentIndexChanged.connect(
@@ -1868,7 +2212,7 @@ class OrtakSinavUygulamasi(QMainWindow):
         tablo.setItem(satir_son, 2, it_b)
 
         for col_i in range(3, len(basliklar)):
-            it = QTableWidgetItem("%0.0" if formati == "soru_bazli" else "0.0")
+            it = QTableWidgetItem("" if (formati == "soru_bazli" and col_i == 3 + s_sayisi) else ("%0.0" if formati == "soru_bazli" else "0.0"))
             it.setFont(kalin); it.setBackground(QColor("#ECE7DD")); it.setForeground(QColor("#2D6246"))
             it.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
             tablo.setItem(satir_son, col_i, it)
@@ -1877,14 +2221,38 @@ class OrtakSinavUygulamasi(QMainWindow):
         self.tab_siniflar.addTab(tab_w, sube_adi)
         return tablo
 
+    def _son_not_manuel_degisti(self, tablo, satir, ogr_sayisi, soru_sayisi, sube_adi):
+        """Öğretmen SON NOT kutusuna elle değer girdiğinde Ek (+/-) puanını otomatik hesaplar."""
+        k_son = tablo.cellWidget(satir, 4 + soru_sayisi)
+        k_ek = tablo.cellWidget(satir, 3 + soru_sayisi)
+        if not k_son or not k_ek:
+            return
+        hedef = puan_sayiya(k_son.text())
+        ham = 0.0
+        for s in range(soru_sayisi):
+            ks = tablo.cellWidget(satir, 3 + s)
+            v = puan_sayiya(ks.text()) if ks else None
+            if v is not None:
+                ham += v
+        k_ek.blockSignals(True)
+        if hedef is None:
+            k_ek.setText("")
+        else:
+            fark = round(hedef - ham, 2)
+            k_ek.setText("" if abs(fark) < 1e-6 else (f"+{puan_metni(fark)}" if fark > 0 else puan_metni(fark)))
+        k_ek.blockSignals(False)
+        self.canli_tablo_hesapla(tablo, ogr_sayisi, soru_sayisi, sube_adi, son_not_koru_satir=satir)
+
     def _tabloyu_notlarla_doldur(self, sinav, tablo, sube_adi, ogrenciler, not_haritasi):
         formati = sinav.get("formati", "soru_bazli")
+        kilitli = bool(sinav.get("kilitli", False))
         if formati == "soru_bazli":
             s_sayisi = len(self.sinav_sube_kazanimlarini_al(sinav, sube_adi))
             for r, ogr in enumerate(ogrenciler):
                 kayit = not_haritasi.get(ogr["no"], {})
                 durum = kayit.get("durum", "Girdi") if isinstance(kayit, dict) else "Girdi"
                 p_list = kayit.get("scores", []) if isinstance(kayit, dict) else []
+                ek_val = puan_sayiya(kayit.get("ek_puan", 0)) if isinstance(kayit, dict) else 0.0
 
                 cmb = tablo.cellWidget(r, 2)
                 if cmb:
@@ -1898,9 +2266,29 @@ class OrtakSinavUygulamasi(QMainWindow):
                     if durum == "Girmedi":
                         k.setText(""); k.setEnabled(False)
                     else:
-                        k.setEnabled(True)
+                        k.setEnabled(not kilitli)
                         k.setText(str(p_list[s]).strip() if s < len(p_list) else "")
                     k.blockSignals(False)
+
+                k_ek = tablo.cellWidget(r, 3 + s_sayisi)
+                k_son = tablo.cellWidget(r, 4 + s_sayisi)
+                if k_ek:
+                    k_ek.blockSignals(True)
+                    if durum == "Girmedi":
+                        k_ek.setText(""); k_ek.setEnabled(False)
+                    else:
+                        k_ek.setEnabled(not kilitli)
+                        if ek_val and abs(ek_val) > 1e-6:
+                            k_ek.setText(f"+{puan_metni(ek_val)}" if ek_val > 0 else puan_metni(ek_val))
+                        else:
+                            k_ek.setText("")
+                    k_ek.blockSignals(False)
+                if k_son:
+                    k_son.blockSignals(True)
+                    k_son.setEnabled(not kilitli and durum != "Girmedi")
+                    if durum == "Girmedi":
+                        k_son.setText("")
+                    k_son.blockSignals(False)
             self.canli_tablo_hesapla(tablo, len(ogrenciler), s_sayisi, sube_adi)
         else:
             for r, ogr in enumerate(ogrenciler):
@@ -1918,7 +2306,7 @@ class OrtakSinavUygulamasi(QMainWindow):
                     if durum == "Girmedi":
                         k.setText(""); k.setEnabled(False)
                     else:
-                        k.setEnabled(True); k.setText(str(tek_not).strip())
+                        k.setEnabled(not kilitli); k.setText(str(tek_not).strip())
                     k.blockSignals(False)
             self.canli_tablo_hesapla(tablo, len(ogrenciler), 1, sube_adi)
 
@@ -1926,20 +2314,19 @@ class OrtakSinavUygulamasi(QMainWindow):
         sinav = self.aktif_sinav()
         if not sinav:
             return
+        kilitli = bool(sinav.get("kilitli", False))
         cmb = tablo.cellWidget(satir, 2)
         durum = cmb.currentText() if cmb else "Girdi"
         if sinav.get("formati") == "soru_bazli":
-            for s in range(soru_sayisi):
+            for s in range(soru_sayisi + 2):
                 k = tablo.cellWidget(satir, 3 + s)
                 if k:
                     k.blockSignals(True)
                     if durum == "Girmedi":
                         k.setText(""); k.setEnabled(False)
                     else:
-                        k.setEnabled(True)
+                        k.setEnabled(not kilitli)
                     k.blockSignals(False)
-            if durum == "Girmedi" and tablo.item(satir, 3 + soru_sayisi):
-                tablo.item(satir, 3 + soru_sayisi).setText("")
         else:
             k = tablo.cellWidget(satir, 3)
             if k:
@@ -1947,65 +2334,81 @@ class OrtakSinavUygulamasi(QMainWindow):
                 if durum == "Girmedi":
                     k.setText(""); k.setEnabled(False)
                 else:
-                    k.setEnabled(True)
+                    k.setEnabled(not kilitli)
                 k.blockSignals(False)
         self.canli_tablo_hesapla(tablo, ogr_sayisi, soru_sayisi, sube_adi)
 
-    def canli_tablo_hesapla(self, tablo, ogr_sayisi, soru_sayisi, sube_adi):
+    def canli_tablo_hesapla(self, tablo, ogr_sayisi, soru_sayisi, sube_adi, son_not_koru_satir=-1):
         sinav = self.aktif_sinav()
         if not sinav:
             return
         giren = 0
         if sinav.get("formati") == "soru_bazli":
             s_kaz = self.sinav_sube_kazanimlarini_al(sinav, sube_adi)
+            tum_son_notlar = 0.0
             for r in range(ogr_sayisi):
                 cmb = tablo.cellWidget(r, 2)
                 durum = cmb.currentText() if cmb else "Girdi"
-                toplam = 0
+                ham = 0.0
                 girildi = False
                 for s in range(soru_sayisi):
                     k = tablo.cellWidget(r, 3 + s)
-                    t = k.text().strip() if k else ""
-                    if t.isdigit():
-                        toplam += int(t)
+                    v = puan_sayiya(k.text()) if k else None
+                    if v is not None:
+                        ham += v
                         girildi = True
-                it = tablo.item(r, 3 + soru_sayisi)
+                k_ek = tablo.cellWidget(r, 3 + soru_sayisi)
+                ek_v = puan_sayiya(k_ek.text()) if k_ek else None
+                ek_v = ek_v if ek_v is not None else 0.0
+                if abs(ek_v) > 1e-6:
+                    girildi = True
+
+                k_son = tablo.cellWidget(r, 4 + soru_sayisi)
                 if durum == "Girdi" and girildi:
-                    if it: it.setText(str(toplam))
+                    ham_ek = max(0.0, min(100.0, ham + ek_v))
+                    son_int = int(math.ceil(ham_ek - 1e-9))
+                    if k_son and r != son_not_koru_satir:
+                        k_son.blockSignals(True)
+                        k_son.setText(str(son_int))
+                        k_son.blockSignals(False)
+                    tum_son_notlar += son_int
                     giren += 1
                 else:
-                    if it: it.setText("")
+                    if k_son and r != son_not_koru_satir:
+                        k_son.blockSignals(True)
+                        k_son.setText("")
+                        k_son.blockSignals(False)
 
             toplam_sinav_p = 0
             for s in range(soru_sayisi):
                 p_maks = s_kaz[s]["puan"] if s < len(s_kaz) else 10
                 toplam_sinav_p += p_maks
-                s_top = 0
+                s_top = 0.0
                 for r in range(ogr_sayisi):
                     cmb = tablo.cellWidget(r, 2)
                     if cmb and cmb.currentText() == "Girdi":
                         k = tablo.cellWidget(r, 3 + s)
-                        t = k.text().strip() if k else ""
-                        if t.isdigit():
-                            s_top += int(t)
+                        v = puan_sayiya(k.text()) if k else None
+                        if v is not None:
+                            s_top += v
                 payda = giren * p_maks
-                yuzde = (s_top / payda * 100) if payda > 0 else 0
+                yuzde = (s_top / payda * 100.0) if payda > 0 else 0.0
                 it_y = tablo.item(ogr_sayisi, 3 + s)
-                if it_y: it_y.setText(f"%{yuzde:.1f}")
+                if it_y:
+                    it_y.setText(f"%{yuzde:.1f}")
 
-            it_g = tablo.item(ogr_sayisi, 3 + soru_sayisi)
+            it_g = tablo.item(ogr_sayisi, 4 + soru_sayisi)
             if it_g:
-                tum = sum(int(tablo.item(r, 3 + soru_sayisi).text()) for r in range(ogr_sayisi) if tablo.item(r, 3 + soru_sayisi) and tablo.item(r, 3 + soru_sayisi).text().isdigit())
-                payda = giren * (toplam_sinav_p if toplam_sinav_p > 0 else 100)
-                it_g.setText(f"%{(tum / payda * 100) if payda > 0 else 0:.1f}")
+                ort_s = (tum_son_notlar / giren) if giren > 0 else 0.0
+                it_g.setText(f"{ort_s:.1f}p")
         else:
-            not_top = 0
+            not_top = 0.0
             for r in range(ogr_sayisi):
                 cmb = tablo.cellWidget(r, 2)
                 k = tablo.cellWidget(r, 3)
-                t = k.text().strip() if k else ""
-                if cmb and cmb.currentText() == "Girdi" and t.isdigit():
-                    not_top += int(t)
+                v = puan_sayiya(k.text()) if k else None
+                if cmb and cmb.currentText() == "Girdi" and v is not None:
+                    not_top += int(math.ceil(max(0.0, min(100.0, v)) - 1e-9))
                     giren += 1
             it_o = tablo.item(ogr_sayisi, 3)
             if it_o:
@@ -2324,6 +2727,7 @@ class OrtakSinavUygulamasi(QMainWindow):
         self.cmb_eokul_sube = QComboBox()
         self.cmb_eokul_sube.setMinimumWidth(140)
         self.cmb_eokul_sube.setStyleSheet("background-color: #F5F2EB; color: #2B2E35; font-weight: 700; padding: 6px 10px; border-radius: 7px; border: 1px solid #DDD6C7;")
+        self.cmb_eokul_sube.currentIndexChanged.connect(self._eokul_akilli_kontrol_guncelle)
         satir.addWidget(self.cmb_eokul_sube)
 
         satir.addSpacing(12)
@@ -2334,16 +2738,33 @@ class OrtakSinavUygulamasi(QMainWindow):
         satir.addWidget(self.cmb_eokul_sutun)
 
         satir.addSpacing(12)
-        self.chk_eokul_girmedi_g = QCheckBox("Sınava girmeyenlere 'G' yaz")
+        self.chk_eokul_girmedi_g = QCheckBox("Girmeyenlere 'G' yaz")
         self.chk_eokul_girmedi_g.setStyleSheet("font-weight: 600; color: #2B2E35;")
         satir.addWidget(self.chk_eokul_girmedi_g)
+
+        self.chk_eokul_son_not_tek = QCheckBox("Toplam Son Notu tek sütuna aktar (Ek puan dahil)")
+        self.chk_eokul_son_not_tek.setStyleSheet("font-weight: 700; color: #74561D;")
+        satir.addWidget(self.chk_eokul_son_not_tek)
         satir.addStretch()
         kl.addLayout(satir)
 
+        # Grup C: e-Okul Öncesi Akıllı Kontrol Kartı
+        self.lbl_eokul_kontrol = QLabel("🔍 Şube seçildiğinde sınırda kalanlar, eksik notlar ve ani düşüşler burada denetlenir.")
+        self.lbl_eokul_kontrol.setWordWrap(True)
+        self.lbl_eokul_kontrol.setStyleSheet("background-color: #F5F2EB; color: #2B2E35; border: 1px solid #DDD6C7; border-left: 4px solid #A8833D; border-radius: 8px; padding: 10px 12px; font-size: 11.5px;")
+        kl.addWidget(self.lbl_eokul_kontrol)
+
+        btn_satir = QHBoxLayout()
         btn_kopyala = QPushButton("⚡ e-Okul Aktarım Kodunu Üret ve Panoya Kopyala")
         btn_kopyala.setStyleSheet("background-color: #2F333B; color: #F4E6C3; font-weight: 800; font-size: 13px; padding: 12px; border-radius: 8px; border: none;")
         btn_kopyala.clicked.connect(self.eokul_kodunu_panoya_kopyala)
-        kl.addWidget(btn_kopyala)
+        btn_satir.addWidget(btn_kopyala, 3)
+
+        self.btn_eokul_kilitle = QPushButton("🔒 Sınavı Kilitle (e-Okul'a Girildi)")
+        self.btn_eokul_kilitle.setStyleSheet("background-color: #F3EAD6; color: #74561D; border: 1.5px solid #DCC89B; font-weight: 800; font-size: 12px; padding: 12px; border-radius: 8px;")
+        self.btn_eokul_kilitle.clicked.connect(self.sinav_kilidini_degistir)
+        btn_satir.addWidget(self.btn_eokul_kilitle, 1)
+        kl.addLayout(btn_satir)
 
         layout.addWidget(kart)
 
@@ -2357,6 +2778,7 @@ class OrtakSinavUygulamasi(QMainWindow):
     def eokul_sayfasini_tazele(self):
         sinav = self.aktif_sinav()
         onceki = self.cmb_eokul_sube.currentText()
+        self.cmb_eokul_sube.blockSignals(True)
         self.cmb_eokul_sube.clear()
         if sinav:
             for s in sinav.get("subeler", []):
@@ -2365,6 +2787,39 @@ class OrtakSinavUygulamasi(QMainWindow):
         idx = self.cmb_eokul_sube.findText(onceki)
         if idx != -1:
             self.cmb_eokul_sube.setCurrentIndex(idx)
+        self.cmb_eokul_sube.blockSignals(False)
+        if sinav and sinav.get("kilitli"):
+            self.btn_eokul_kilitle.setText("🔓 Sınav Kilidini Aç")
+        else:
+            self.btn_eokul_kilitle.setText("🔒 Sınavı Kilitle (e-Okul'a Girildi)")
+        self._eokul_akilli_kontrol_guncelle()
+
+    def _eokul_akilli_kontrol_guncelle(self):
+        sinav = self.aktif_sinav()
+        sube = self.cmb_eokul_sube.currentText().strip()
+        if not sinav or not sube or sube not in self.sinif_havuzu:
+            self.lbl_eokul_kontrol.setText("🔍 Aktarım öncesi kontrol için şube seçiniz.")
+            return
+        self._aktif_tablolari_modele_yaz()
+        k = eokul_akilli_kontrol_yap(sinav, sube, self.sinif_havuzu, self.sinavlar, self.aktif_sinav_id)
+        satirlar = [
+            f"<b>🔍 e-Okul Öncesi Akıllı Kontrol — {html_mod.escape(sube)}</b> "
+            f"(Giren: <b>{k['giren_sayisi']}/{k['toplam_ogr']}</b> · Ortalama: <b>{k['ortalama']}</b> · "
+            f"Mazeret/Girmedi: <b>{len(k['girmedi'])}</b> · BEP: <b>{k['bep_sayisi']}</b>)"
+        ]
+        if k["sinirda"]:
+            ornek = ", ".join(f"{x['ad_soyad']} ({x['not']}→{x['hedef']})" for x in k["sinirda"][:4])
+            ek_s = f" +{len(k['sinirda']) - 4} kişi" if len(k["sinirda"]) > 4 else ""
+            satirlar.append(f"🟡 <b>Sınırda Kalan ({len(k['sinirda'])}):</b> {html_mod.escape(ornek)}{ek_s}")
+        if k["bos_eksik"]:
+            ornek = ", ".join(x["ad_soyad"] for x in k["bos_eksik"][:4])
+            satirlar.append(f"🔴 <b>Notu Boş / Eksik ({len(k['bos_eksik'])}):</b> {html_mod.escape(ornek)}")
+        if k["ani_dusus"]:
+            ornek = ", ".join(f"{x['ad_soyad']} ({x['onceki']}→{x['yeni']})" for x in k["ani_dusus"][:3])
+            satirlar.append(f"🟣 <b>Önceki Sınava Göre Ani Düşüş ({len(k['ani_dusus'])}):</b> {html_mod.escape(ornek)}")
+        if not k["sinirda"] and not k["bos_eksik"] and not k["ani_dusus"]:
+            satirlar.append("🟢 <b>Tüm notlar temiz ve e-Okul aktarımına hazır görünüyor!</b>")
+        self.lbl_eokul_kontrol.setText("<br>".join(satirlar))
 
     def eokul_kodunu_panoya_kopyala(self):
         sinav = self.aktif_sinav()
@@ -2378,14 +2833,16 @@ class OrtakSinavUygulamasi(QMainWindow):
 
         self.veritabanini_kaydet(force=True)
         formati = sinav.get("formati", "soru_bazli")
+        tek_sutun_zorla = self.chk_eokul_son_not_tek.isChecked()
+        etkin_tek_puan = (formati == "tek_puan") or tek_sutun_zorla
         not_map = sinav.get("notlar", {}).get(sube, {})
         ogrenciler = self.sinif_havuzu[sube]
         not_paketi = {}
         girmedi_listesi = []
-        hedef_sutun_idx = self.cmb_eokul_sutun.currentIndex() if formati == "tek_puan" else 0
+        hedef_sutun_idx = self.cmb_eokul_sutun.currentIndex() if etkin_tek_puan else 0
         girmedi_g_yaz = self.chk_eokul_girmedi_g.isChecked()
 
-        if formati == "soru_bazli":
+        if not etkin_tek_puan:
             s_sayisi = len(self.sinav_sube_kazanimlarini_al(sinav, sube))
             for o in ogrenciler:
                 no = o["no"]
@@ -2394,9 +2851,13 @@ class OrtakSinavUygulamasi(QMainWindow):
                 if durum == "Girmedi":
                     girmedi_listesi.append(no)
                     continue
-                scores = k.get("scores", []) if isinstance(k, dict) else []
-                if any(str(x).strip().isdigit() for x in scores):
-                    temiz = [int(scores[i]) if i < len(scores) and str(scores[i]).strip().isdigit() else 0 for i in range(s_sayisi)]
+                girildi, _, _, _ = ogrenci_son_notu_hesapla(k, "soru_bazli", s_sayisi)
+                if girildi:
+                    scores = k.get("scores", []) if isinstance(k, dict) else []
+                    temiz = []
+                    for i in range(s_sayisi):
+                        fv = puan_sayiya(scores[i]) if i < len(scores) else None
+                        temiz.append(int(round(fv)) if fv is not None else 0)
                     not_paketi[no] = temiz
         else:
             for o in ogrenciler:
@@ -2406,9 +2867,9 @@ class OrtakSinavUygulamasi(QMainWindow):
                 if durum == "Girmedi":
                     girmedi_listesi.append(no)
                     continue
-                t = str(k.get("tek_not", "")).strip() if isinstance(k, dict) else ""
-                if t.isdigit():
-                    not_paketi[no] = [int(t)]
+                girildi, _, _, son_not = ogrenci_son_notu_hesapla(k, formati)
+                if girildi:
+                    not_paketi[no] = [int(son_not)]
 
         if not not_paketi and not (girmedi_g_yaz and girmedi_listesi):
             QMessageBox.warning(self, "Uyarı", f"<b>{sube}</b> şubesinde aktarılacak girilmiş not bulunamadı!")
@@ -2546,7 +3007,7 @@ class OrtakSinavUygulamasi(QMainWindow):
             .replace("__GIRMEDI_HESI__", json.dumps(girmedi_listesi))
             .replace("__GIRMEDI_G__", "true" if girmedi_g_yaz else "false")
             .replace("__SUTUN_IDX__", str(hedef_sutun_idx))
-            .replace("__TEK_PUAN__", "true" if formati == "tek_puan" else "false")
+            .replace("__TEK_PUAN__", "true" if etkin_tek_puan else "false")
             .strip()
         )
         self.txt_eokul_kod_onizleme.setPlainText(js_kodu)
@@ -2605,7 +3066,12 @@ class OrtakSinavUygulamasi(QMainWindow):
         ust_on.addWidget(self.lbl_rapor_onizleme_baslik)
         ust_on.addStretch()
 
-        lbl_renk = QLabel("<span style='color:#2D6246; font-weight:700;'>● ≥%70 Başarılı</span>   <span style='color:#74561D; font-weight:700;'>● %50–69 Orta</span>   <span style='color:#8F3D3D; font-weight:700;'>● &lt;%50 Telafi Gerekli</span>")
+        self.chk_rapor_bep_ayir = QCheckBox("🧩 BEP öğrencilerini ortalamadan ayrı tut")
+        self.chk_rapor_bep_ayir.setStyleSheet("font-weight: 700; color: #2D6246; font-size: 11px; background: transparent;")
+        self.chk_rapor_bep_ayir.stateChanged.connect(self.rapor_ozetini_tazele)
+        ust_on.addWidget(self.chk_rapor_bep_ayir)
+
+        lbl_renk = QLabel("<span style='color:#2D6246; font-weight:700;'>● ≥%70</span>  <span style='color:#74561D; font-weight:700;'>● %50–69</span>  <span style='color:#8F3D3D; font-weight:700;'>● &lt;%50</span>")
         lbl_renk.setStyleSheet("font-size: 10.5px; background: transparent;")
         ust_on.addWidget(lbl_renk)
         ok_lay.addLayout(ust_on)
@@ -2675,8 +3141,77 @@ class OrtakSinavUygulamasi(QMainWindow):
         btn_row2.addWidget(btn_idare)
 
         rk.addLayout(btn_row2)
+
+        btn_row3 = QHBoxLayout()
+        btn_row3.setSpacing(8)
+        btn_veli = QPushButton("💬 Veli Bilgilendirme Mesajları (WhatsApp / SMS)")
+        btn_veli.setStyleSheet("background-color: #E5F0EA; color: #2D6246; border: 1px solid #B9D4C5; font-weight: 800; font-size: 11.5px; padding: 9px 12px; border-radius: 8px;")
+        btn_veli.clicked.connect(self.veli_mesajlari_ac)
+        btn_row3.addWidget(btn_veli)
+
+        btn_arsiv = QPushButton("🗂️ Tam İdare && Müfettiş Arşiv Klasörü Oluştur (PDF + Word + Analiz)")
+        btn_arsiv.setStyleSheet("background-color: #F3EAD6; color: #74561D; border: 1.5px solid #DCC89B; font-weight: 800; font-size: 11.5px; padding: 9px 12px; border-radius: 8px;")
+        btn_arsiv.clicked.connect(self.tam_idare_arsivi_olustur)
+        btn_row3.addWidget(btn_arsiv)
+        rk.addLayout(btn_row3)
+
         layout.addWidget(kart)
         return w
+
+    def veli_mesajlari_ac(self):
+        sinav = self.aktif_sinav()
+        if not sinav:
+            QMessageBox.warning(self, "Uyarı", "Önce bir sınav oluşturun!")
+            return
+        subeler = [s for s in sinav.get("subeler", []) if s in self.sinif_havuzu]
+        if not subeler:
+            QMessageBox.warning(self, "Uyarı", "Bu sınava dahil şube bulunmuyor!")
+            return
+        self.veritabanini_kaydet(force=True)
+        if len(subeler) == 1:
+            sube = subeler[0]
+        else:
+            sube, ok = QInputDialog.getItem(self, "Şube Seçin", "Hangi şube için veli mesajı hazırlansın?", subeler, 0, False)
+            if not ok:
+                return
+        ac_veli_mesaj_penceresi(
+            self, self.kurum, sinav, sube,
+            self.sinif_havuzu[sube],
+            self.sinav_sube_kazanimlarini_al(sinav, sube),
+        )
+
+    def tam_idare_arsivi_olustur(self):
+        sinav = self.aktif_sinav()
+        if not sinav:
+            QMessageBox.warning(self, "Uyarı", "Önce bir sınav oluşturun!")
+            return
+        self.veritabanini_kaydet(force=True)
+        detay = self.sayfa_studyo._soru_detaylarini_senkronla(sinav)
+        klasor_ad = f"Tam_Idare_Arsivi_{dosya_adi_temizle(self.sinav_baslik(sinav))}"
+        hedef = os.path.join(os.path.expanduser("~/Desktop"), klasor_ad)
+        try:
+            uretilen = tam_idare_arsivi_uret(
+                self.kurum, sinav, detay, self.sinif_havuzu,
+                self.sinav_sube_kazanimlarini_al, hedef,
+                bep_haric=self.chk_rapor_bep_ayir.isChecked(),
+            )
+            QMessageBox.information(
+                self, "Tam İdare & Müfettiş Arşivi Hazır 🗂️",
+                f"Toplam <b>{len(uretilen)}</b> resmî belge tek düzenli arşiv klasöründe toplandı:\n\n"
+                f"📁 <b>{klasor_ad}</b>\n"
+                "• <b>01_Sinav_Evraklari_PDF/</b> (Soru, Cevap, Rubrik, Müdür Onay)\n"
+                "• <b>02_Sinav_Evraklari_Word/</b> (4 düzenlenebilir .docx)\n"
+                "• <b>03_Analiz_ve_Tutanaklar/</b> (MEB Grafikli Analiz, Karneler, Zümre, Mazeret)"
+            )
+            try:
+                if platform.system() == "Darwin":
+                    subprocess.run(["open", hedef])
+                elif platform.system() == "Windows":
+                    os.startfile(hedef)
+            except Exception:
+                pass
+        except Exception as e:
+            QMessageBox.critical(self, "Hata", f"Arşiv oluşturulamadı: {e}")
 
     def rapor_ozetini_tazele(self):
         sinav = self.aktif_sinav()
@@ -2695,44 +3230,42 @@ class OrtakSinavUygulamasi(QMainWindow):
         puan_toplam = 0
         onizleme_satirlari = []
 
+        bep_ayir = hasattr(self, "chk_rapor_bep_ayir") and self.chk_rapor_bep_ayir.isChecked()
         for s in subeler:
-            ogr_list = self.sinif_havuzu[s]
+            ogr_list = [o for o in self.sinif_havuzu[s] if not (bep_ayir and o.get("bep"))]
             toplam_ogr += len(ogr_list)
             s_not = notlar.get(s, {})
             sube_giren = 0
-            sube_puan_top = 0
+            sube_puan_top = 0.0
 
             if formati == "soru_bazli":
                 s_kaz = self.sinav_sube_kazanimlarini_al(sinav, s)
-                soru_top = [0] * len(s_kaz)
+                soru_top = [0.0] * len(s_kaz)
                 for o in ogr_list:
                     k = s_not.get(o["no"], {})
-                    if not isinstance(k, dict) or k.get("durum", "Girdi") != "Girdi":
+                    girildi, _, _, son_not = ogrenci_son_notu_hesapla(k, "soru_bazli", len(s_kaz))
+                    if not girildi:
                         continue
+                    sube_giren += 1
+                    giren += 1
+                    puan_toplam += son_not
                     sc = k.get("scores", [])
-                    if any(str(x).strip().isdigit() for x in sc):
-                        sube_giren += 1
-                        giren += 1
-                        for idx_s in range(len(s_kaz)):
-                            if idx_s < len(sc) and str(sc[idx_s]).strip().isdigit():
-                                iv = int(str(sc[idx_s]).strip())
-                                soru_top[idx_s] += iv
-                                puan_toplam += iv
+                    for idx_s in range(len(s_kaz)):
+                        fv = puan_sayiya(sc[idx_s]) if idx_s < len(sc) else None
+                        if fv is not None:
+                            soru_top[idx_s] += fv
                 for idx_s, kaz in enumerate(s_kaz):
                     yuzde = (soru_top[idx_s] / (sube_giren * kaz["puan"]) * 100) if sube_giren > 0 and kaz["puan"] > 0 else 0.0
                     onizleme_satirlari.append((s, f"Soru {kaz['soru_no']}", str(kaz["puan"]), str(kaz["kazanim"]), yuzde))
             else:
                 for o in ogr_list:
                     k = s_not.get(o["no"], {})
-                    if not isinstance(k, dict) or k.get("durum", "Girdi") != "Girdi":
-                        continue
-                    t = str(k.get("tek_not", "")).strip()
-                    if t.isdigit():
-                        iv = int(t)
+                    girildi, _, _, son_not = ogrenci_son_notu_hesapla(k, "tek_puan")
+                    if girildi:
                         sube_giren += 1
-                        sube_puan_top += iv
+                        sube_puan_top += son_not
                         giren += 1
-                        puan_toplam += iv
+                        puan_toplam += son_not
                 s_ort = (sube_puan_top / sube_giren) if sube_giren > 0 else 0.0
                 onizleme_satirlari.append((s, "Genel Not", "100", f"Tek Puanlı Sınav ({sube_giren}/{len(ogr_list)} öğrenci girdi)", s_ort))
 
@@ -2818,7 +3351,7 @@ class OrtakSinavUygulamasi(QMainWindow):
 
             if formati == "soru_bazli":
                 s_kaz = self.sinav_sube_kazanimlarini_al(sinav, sube_adi)
-                headers = ["Öğrenci No", "Adı Soyadı", "Durum"] + [f"S{k['soru_no']} ({k['puan']}p)" for k in s_kaz] + ["TOPLAM"]
+                headers = ["Öğrenci No", "Adı Soyadı", "Durum"] + [f"S{k['soru_no']} ({k['puan']}p)" for k in s_kaz] + ["Ek (+/-)", "SON NOT"]
             else:
                 s_kaz = []
                 headers = ["Öğrenci No", "Adı Soyadı", "Durum", "SINAV NOTU (100)"]
@@ -2829,38 +3362,35 @@ class OrtakSinavUygulamasi(QMainWindow):
                 h.fill = header_fill; h.font = header_font; h.alignment = center_align
 
             giren = 0
-            soru_toplamlari = [0] * len(s_kaz)
-            not_toplami = 0
+            soru_toplamlari = [0.0] * len(s_kaz)
+            not_toplami = 0.0
 
             for o in ogrenciler:
                 kayit = s_not.get(o["no"], {})
                 durum = kayit.get("durum", "Girdi") if isinstance(kayit, dict) else "Girdi"
-                row_vals = [o["no"], o["ad_soyad"], durum]
+                ad_xl = o["ad_soyad"] + (" [BEP]" if o.get("bep") else "")
+                row_vals = [o["no"], ad_xl, durum]
+                girildi, ham, ek_v, son_not = ogrenci_son_notu_hesapla(kayit, formati, len(s_kaz) if formati == "soru_bazli" else None)
                 if formati == "soru_bazli":
                     scores = kayit.get("scores", []) if isinstance(kayit, dict) else []
-                    girildi = durum == "Girdi" and any(str(x).strip().isdigit() for x in scores)
-                    top = 0
                     for idx_s in range(len(s_kaz)):
-                        val_s = str(scores[idx_s]).strip() if idx_s < len(scores) else ""
-                        if durum == "Girdi" and val_s.isdigit():
-                            iv = int(val_s)
-                            row_vals.append(iv)
-                            top += iv
-                            soru_toplamlari[idx_s] += iv
+                        fv = puan_sayiya(scores[idx_s]) if idx_s < len(scores) else None
+                        if durum == "Girdi" and fv is not None:
+                            row_vals.append(int(fv) if abs(fv - round(fv)) < 1e-6 else fv)
+                            soru_toplamlari[idx_s] += fv
                         else:
                             row_vals.append("")
                     if girildi:
-                        row_vals.append(top)
-                        not_toplami += top
+                        row_vals.append(ek_v if abs(ek_v) > 1e-6 else "")
+                        row_vals.append(son_not)
+                        not_toplami += son_not
                         giren += 1
                     else:
-                        row_vals.append("")
+                        row_vals.extend(["", ""])
                 else:
-                    t_val = str(kayit.get("tek_not", "")).strip() if isinstance(kayit, dict) else ""
-                    if durum == "Girdi" and t_val.isdigit():
-                        iv = int(t_val)
-                        row_vals.append(iv)
-                        not_toplami += iv
+                    if girildi:
+                        row_vals.append(son_not)
+                        not_toplami += son_not
                         giren += 1
                     else:
                         row_vals.append("")
@@ -2869,14 +3399,12 @@ class OrtakSinavUygulamasi(QMainWindow):
             if formati == "soru_bazli":
                 toplam_maks = sum(k["puan"] for k in s_kaz) or 100
                 yuzde_row = ["---", "BAŞARI YÜZDESİ (%)", ""]
-                yuzdeler_str = []
                 for idx_s, k in enumerate(s_kaz):
                     y = (soru_toplamlari[idx_s] / (giren * k["puan"]) * 100) if giren > 0 and k["puan"] > 0 else 0.0
-                    ys = f"%{y:.1f}"
-                    yuzde_row.append(ys)
-                    yuzdeler_str.append(ys)
-                genel_y = (not_toplami / (giren * toplam_maks) * 100) if giren > 0 else 0.0
-                yuzde_row.append(f"%{genel_y:.1f}")
+                    yuzde_row.append(f"%{y:.1f}")
+                yuzde_row.append("")
+                ort_s = (not_toplami / giren) if giren > 0 else 0.0
+                yuzde_row.append(round(ort_s, 1))
                 ws.append(yuzde_row)
             else:
                 ort = (not_toplami / giren) if giren > 0 else 0.0

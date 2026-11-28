@@ -3,7 +3,7 @@ import ssl
 import urllib.request
 from datetime import datetime
 
-from core.ayarlar import normalize_tr_lower
+from core.ayarlar import normalize_tr_lower, ogrenci_son_notu_hesapla
 
 # =====================================================================
 # HAZIR MEB & TYMM (2026) ÖĞRENME ÇIKTILARI / KAZANIM BANKASI
@@ -208,16 +208,10 @@ def idare_ozet_gonder(apps_script_url, raw_kullanici, kullanici_ad, kurum, sinav
             if k.get("durum") == "Girmedi":
                 girmedi += 1
                 continue
-            if formati == "soru_bazli":
-                sc = k.get("scores", [])
-                if any(str(x).strip().isdigit() for x in sc):
-                    top_puan += sum(int(x) for x in sc if str(x).strip().isdigit())
-                    giren += 1
-            else:
-                t = str(k.get("tek_not", "")).strip()
-                if t.isdigit():
-                    top_puan += int(t)
-                    giren += 1
+            girildi, _, _, son_not = ogrenci_son_notu_hesapla(k, formati)
+            if girildi:
+                top_puan += son_not
+                giren += 1
         ort = round(top_puan / giren, 1) if giren > 0 else 0.0
         sube_ozetleri.append({
             "sube": s,

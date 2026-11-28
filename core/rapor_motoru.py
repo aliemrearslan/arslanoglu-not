@@ -3,6 +3,7 @@ import html as html_mod
 from datetime import datetime
 
 from PyQt6.QtGui import QTextDocument, QPdfWriter, QPageSize
+from core.ayarlar import puan_sayiya, ogrenci_son_notu_hesapla
 
 
 def _html_pdf_yaz(html_icerik, pdf_yolu):
@@ -47,17 +48,19 @@ def _cubuk_html(yuzde, renk):
     )
 
 
-def _sube_istatistik_hesapla(sinav, sube_adi, ogrenciler, kazanimlar):
+def _sube_istatistik_hesapla(sinav, sube_adi, ogrenciler, kazanimlar, bep_haric=False):
     formati = sinav.get("formati", "soru_bazli")
     s_not = sinav.get("notlar", {}).get(sube_adi, {})
     giren_puanlar = []
     girmeyenler = []
-    soru_toplamlari = [0] * len(kazanimlar)
+    soru_toplamlari = [0.0] * len(kazanimlar)
     ogr_detay = []
 
     for o in ogrenciler:
+        if bep_haric and o.get("bep"):
+            continue
         no = o["no"]
-        ad = o["ad_soyad"]
+        ad = o["ad_soyad"] + (" [BEP]" if o.get("bep") else "")
         kayit = s_not.get(no, {})
         durum = kayit.get("durum", "Girdi") if isinstance(kayit, dict) else "Girdi"
 
@@ -66,30 +69,24 @@ def _sube_istatistik_hesapla(sinav, sube_adi, ogrenciler, kazanimlar):
             ogr_detay.append({"no": no, "ad_soyad": ad, "durum": "Girmedi", "toplam": None, "scores": []})
             continue
 
+        girildi, ham, ek, son_not = ogrenci_son_notu_hesapla(kayit, formati, len(kazanimlar) if formati == "soru_bazli" else None)
+        if not girildi:
+            ogr_detay.append({"no": no, "ad_soyad": ad, "durum": "Bekliyor", "toplam": None, "scores": []})
+            continue
+
         if formati == "soru_bazli":
             sc_raw = kayit.get("scores", []) if isinstance(kayit, dict) else []
-            girildi = any(str(x).strip().isdigit() for x in sc_raw)
-            if not girildi:
-                ogr_detay.append({"no": no, "ad_soyad": ad, "durum": "Bekliyor", "toplam": None, "scores": []})
-                continue
-            sc_int = []
-            top = 0
+            sc_num = []
             for idx_s in range(len(kazanimlar)):
-                v_s = str(sc_raw[idx_s]).strip() if idx_s < len(sc_raw) else ""
-                iv = int(v_s) if v_s.isdigit() else 0
-                sc_int.append(iv)
-                soru_toplamlari[idx_s] += iv
-                top += iv
-            giren_puanlar.append(top)
-            ogr_detay.append({"no": no, "ad_soyad": ad, "durum": "Girdi", "toplam": top, "scores": sc_int})
+                fv = puan_sayiya(sc_raw[idx_s]) if idx_s < len(sc_raw) else None
+                fv = fv if fv is not None else 0.0
+                sc_num.append(fv)
+                soru_toplamlari[idx_s] += fv
+            giren_puanlar.append(son_not)
+            ogr_detay.append({"no": no, "ad_soyad": ad, "durum": "Girdi", "toplam": son_not, "scores": sc_num, "ek_puan": ek})
         else:
-            t_val = str(kayit.get("tek_not", "")).strip() if isinstance(kayit, dict) else ""
-            if not t_val.isdigit():
-                ogr_detay.append({"no": no, "ad_soyad": ad, "durum": "Bekliyor", "toplam": None, "scores": []})
-                continue
-            iv = int(t_val)
-            giren_puanlar.append(iv)
-            ogr_detay.append({"no": no, "ad_soyad": ad, "durum": "Girdi", "toplam": iv, "scores": [iv]})
+            giren_puanlar.append(son_not)
+            ogr_detay.append({"no": no, "ad_soyad": ad, "durum": "Girdi", "toplam": son_not, "scores": [son_not], "ek_puan": ek})
 
     giren = len(giren_puanlar)
     ort = (sum(giren_puanlar) / giren) if giren > 0 else 0.0

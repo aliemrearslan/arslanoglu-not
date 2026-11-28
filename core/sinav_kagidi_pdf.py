@@ -44,6 +44,8 @@ def tr_upper(metin):
 
 def _ortak_meta(kurum, sinav, sorular_detay):
     esc = html_mod.escape
+    normal_top = sum(int(s.get("puan", 0) or 0) for s in sorular_detay if not s.get("bonus"))
+    bonus_top = sum(int(s.get("puan", 0) or 0) for s in sorular_detay if s.get("bonus"))
     return {
         "okul": esc(tr_upper(kurum.get("okul") or "OKUL ADI BELİRTİLMEDİ")),
         "ogrt": esc(kurum.get("ogretmen") or "Ders Öğretmeni"),
@@ -54,16 +56,17 @@ def _ortak_meta(kurum, sinav, sorular_detay):
         "sinav_ad_ust": esc(tr_upper(sinav.get("sinav_adi", "Sınav"))),
         "egitim_yili": _egitim_yili_metni(),
         "tarih": datetime.now().strftime("%d.%m.%Y"),
-        "toplam_puan": sum(int(s.get("puan", 0) or 0) for s in sorular_detay),
+        "toplam_puan": normal_top if normal_top > 0 else sum(int(s.get("puan", 0) or 0) for s in sorular_detay),
+        "bonus_puan": bonus_top,
     }
 
 
-def kitapcik_html_uret(kurum, sinav, sorular_detay, duzen_ayarlari=None):
+def kitapcik_html_uret(kurum, sinav, sorular_detay, duzen_ayarlari=None, kitapcik_tipi=""):
     """
     1. Sınav Soru Kitapçığı HTML:
-    - Başta T.C. MEB + Okul Adı + Sınav başlığı ve öğrenci bilgi/puan tablosu
+    - Başta T.C. MEB + Okul Adı + Sınav başlığı (+ varsa A/B veya BEP rozeti) ve öğrenci bilgi/puan tablosu
     - Her sorunun üstünde SOLUK RENKTE seçili Kazanım / Öğrenme Çıktısı
-    - Sağda puan ve 'Alınan: ____ / P' kutusu
+    - Sağda puan (veya BONUS) ve 'Alınan: ____ / P' kutusu
     - Sonda sınav süresi ve Ders Öğretmeni adı-imzası
     """
     esc = html_mod.escape
@@ -74,11 +77,19 @@ def kitapcik_html_uret(kurum, sinav, sorular_detay, duzen_ayarlari=None):
     satir_h = int(ay["satir_yuksekligi"])
     kazanim_goster = bool(ay["kazanim_goster"])
     sure = esc(str(ay.get("sinav_suresi") or "40 Dakika"))
+    kt = str(kitapcik_tipi or "").strip().upper()
+    kt_rozet = ""
+    if kt == "BEP":
+        kt_rozet = "<div style='margin-top:4px;'><span style='background-color:#E5F0EA; color:#2D6246; border:1px solid #4E8568; padding:2px 10px; font-weight:bold; font-size:9pt;'>BİREYSELLEŞTİRİLMİŞ EĞİTİM PROGRAMI (BEP) SINAVI</span></div>"
+    elif kt in ("A", "B"):
+        kt_rozet = f"<div style='margin-top:4px;'><span style='background-color:#2F333B; color:#F4E6C3; padding:2px 12px; font-weight:bold; font-size:10pt;'>KİTAPÇIK TÜRÜ: {kt}</span></div>"
 
     soru_bloklari = []
     for s in sorular_detay:
         sno = s.get("soru_no", 1)
         puan = int(s.get("puan", 10) or 10)
+        is_bonus = bool(s.get("bonus", False))
+        puan_etiket = f"BONUS +{puan} Puan" if is_bonus else f"{puan} Puan"
         kazanim_txt = (s.get("kazanim") or "").strip()
         kazanim_html = ""
         if kazanim_goster and kazanim_txt:
@@ -110,8 +121,8 @@ def kitapcik_html_uret(kurum, sinav, sorular_detay, duzen_ayarlari=None):
                             <td align="left" style="border:none; font-weight:bold; font-size:{pt + 0.2:.1f}pt; color:#1F2228;">
                                 Soru {sno})
                             </td>
-                            <td align="right" width="210" style="border:none;">
-                                <span class="puan-badge">{puan} Puan</span>
+                            <td align="right" width="230" style="border:none;">
+                                <span class="puan-badge">{puan_etiket}</span>
                                 <span class="alindi-badge">Alınan: ____ / {puan}</span>
                             </td>
                         </tr>
@@ -141,6 +152,7 @@ def kitapcik_html_uret(kurum, sinav, sorular_detay, duzen_ayarlari=None):
             <h3>T.C. MİLLÎ EĞİTİM BAKANLIĞI</h3>
             <h2>{m['okul']}</h2>
             <h4><b>{m['egitim_yili']} EĞİTİM-ÖĞRETİM YILI · {m['ders_ust']} DERSİ {m['sinav_ad_ust']}</b></h4>
+            {kt_rozet}
         </div>
         <table width="100%" class="ogr-bilgi">
             <tr>
@@ -161,15 +173,18 @@ def kitapcik_html_uret(kurum, sinav, sorular_detay, duzen_ayarlari=None):
     """
 
 
-def cevap_anahtari_html_uret(kurum, sinav, sorular_detay, duzen_ayarlari=None):
+def cevap_anahtari_html_uret(kurum, sinav, sorular_detay, duzen_ayarlari=None, kitapcik_tipi=""):
     esc = html_mod.escape
     m = _ortak_meta(kurum, sinav, sorular_detay)
     ay = duzen_ayarlarini_al(duzen_ayarlari)
     pt = float(ay["yazi_boyutu"])
+    kt = str(kitapcik_tipi or "").strip().upper()
+    kt_ek = f" ({kt} KİTAPÇIĞI)" if kt in ("A", "B") else (" (BEP)" if kt == "BEP" else "")
 
     cevap_bloklari = []
     for s in sorular_detay:
         sno = s.get("soru_no", 1)
+        a_ref = f" [A Kitapçığı S{s['a_soru_no']}]" if kt == "B" and s.get("a_soru_no") else ""
         puan = int(s.get("puan", 10) or 10)
         cevap = esc(s.get("cevap") or "Cevap anahtarı girilmedi.").replace("\n", "<br>")
         ref = esc(s.get("kitap_referans") or "")
@@ -178,7 +193,7 @@ def cevap_anahtari_html_uret(kurum, sinav, sorular_detay, duzen_ayarlari=None):
         cevap_bloklari.append(f"""
         <div style="border:1px solid #CFC6B5; padding:9px 11px; margin-bottom:9px; page-break-inside:avoid;">
             <div style="font-size:{max(7.4, pt - 2.0):.1f}pt; color:#8A8E99; font-style:italic; margin-bottom:3px;">Öğrenme Çıktısı / Kazanım: {kaz}</div>
-            <div style="font-weight:bold; color:#74561D; margin-bottom:4px;">Soru {sno} Cevabı ({puan} Puan)</div>
+            <div style="font-weight:bold; color:#74561D; margin-bottom:4px;">Soru {sno} Cevabı ({puan} Puan){a_ref}</div>
             <div style="font-size:{pt:.1f}pt; line-height:1.45;">{cevap}</div>
             {ref_html}
         </div>
@@ -192,7 +207,7 @@ def cevap_anahtari_html_uret(kurum, sinav, sorular_detay, duzen_ayarlari=None):
     </style></head><body>
         <h3>T.C. MİLLÎ EĞİTİM BAKANLIĞI</h3>
         <h2>{m['okul']}</h2>
-        <h4>{m['ders_ust']} DERSİ {m['sinav_ad_ust']} — CEVAP ANAHTARI</h4>
+        <h4>{m['ders_ust']} DERSİ {m['sinav_ad_ust']} — CEVAP ANAHTARI{kt_ek}</h4>
         <hr>
         {"".join(cevap_bloklari)}
         <table class="imza">
@@ -335,3 +350,30 @@ def sinav_hazirlik_paketi_uret(kurum, sinav, sorular_detay, hedef_klasor, duzen_
     _html_pdf_yaz(rubrik_html_uret(kurum, sinav, sorular_detay, duzen_ayarlari), yol_rubrik)
     _html_pdf_yaz(mudur_onay_html_uret(kurum, sinav, sorular_detay, duzen_ayarlari), yol_onay)
     return [yol_kitapcik, yol_cevap, yol_rubrik, yol_onay]
+
+
+def ab_kitapcigi_pdf_paketi_uret(kurum, sinav, a_sorular, b_sorular, hedef_klasor, duzen_ayarlari=None):
+    """Kopya önleyici A & B Kitapçıkları + A/B Cevap Anahtarları (4 PDF)."""
+    os.makedirs(hedef_klasor, exist_ok=True)
+    y_a = os.path.join(hedef_klasor, "1_A_Kitapcigi_Sorular.pdf")
+    y_b = os.path.join(hedef_klasor, "2_B_Kitapcigi_Sorular.pdf")
+    y_ca = os.path.join(hedef_klasor, "3_A_Kitapcigi_Cevap_Anahtari.pdf")
+    y_cb = os.path.join(hedef_klasor, "4_B_Kitapcigi_Cevap_Anahtari.pdf")
+    _html_pdf_yaz(kitapcik_html_uret(kurum, sinav, a_sorular, duzen_ayarlari, kitapcik_tipi="A"), y_a)
+    _html_pdf_yaz(kitapcik_html_uret(kurum, sinav, b_sorular, duzen_ayarlari, kitapcik_tipi="B"), y_b)
+    _html_pdf_yaz(cevap_anahtari_html_uret(kurum, sinav, a_sorular, duzen_ayarlari, kitapcik_tipi="A"), y_ca)
+    _html_pdf_yaz(cevap_anahtari_html_uret(kurum, sinav, b_sorular, duzen_ayarlari, kitapcik_tipi="B"), y_cb)
+    return [y_a, y_b, y_ca, y_cb]
+
+
+def bep_sinav_pdf_uret(kurum, sinav, bep_sorular, hedef_klasor, duzen_ayarlari=None):
+    """BEP öğrencileri için büyük puntolu ve ferah PDF soru kitapçığı + cevap anahtarı."""
+    os.makedirs(hedef_klasor, exist_ok=True)
+    bep_duzen = duzen_ayarlarini_al(duzen_ayarlari)
+    bep_duzen["yazi_boyutu"] = max(11.0, float(bep_duzen.get("yazi_boyutu", 9.8)))
+    bep_duzen["satir_yuksekligi"] = max(24, int(bep_duzen.get("satir_yuksekligi", 21)))
+    y_s = os.path.join(hedef_klasor, "BEP_Sinav_Soru_Kitapcigi.pdf")
+    y_c = os.path.join(hedef_klasor, "BEP_Cevap_Anahtari.pdf")
+    _html_pdf_yaz(kitapcik_html_uret(kurum, sinav, bep_sorular, bep_duzen, kitapcik_tipi="BEP"), y_s)
+    _html_pdf_yaz(cevap_anahtari_html_uret(kurum, sinav, bep_sorular, bep_duzen, kitapcik_tipi="BEP"), y_c)
+    return [y_s, y_c]
