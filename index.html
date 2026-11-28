@@ -4,10 +4,12 @@
     <meta charset="UTF-8">
 
     <!-- ========================================================================= -->
-    <!-- 🔴 GOOGLE E-TABLO VERİ KÖPRÜSÜ (GÖMÜLÜ) -->
+    <!-- GOOGLE E-TABLO VERİ KÖPRÜSÜ (OYSS SINAV PROGRAMI TAKİP)                   -->
     <!-- ========================================================================= -->
     <script>
+        const GOOGLE_SHEET_ID = "1gMF4IbsJ3BddSKxiNBCUXeJj5Ast6wyPSoF4wH7CeVM";
         const GOOGLE_TABLO_CSV_LINKI = "https://docs.google.com/spreadsheets/d/e/2PACX-1vQHR18JHvCFYZF1yWinW1iilYM4kngTgFqb8enAuEf_PBwFflPGxwT2scB54fnFxfg3OgVcQC8HB9LS/pub?output=csv";
+        const GOOGLE_TABLO_GVIZ_CSV = `https://docs.google.com/spreadsheets/d/${GOOGLE_SHEET_ID}/gviz/tq?tqx=out:csv`;
     </script>
     <!-- ========================================================================= -->
 
@@ -54,23 +56,23 @@
         .login-box {
             text-align: center;
             width: 100%;
-            max-width: 330px;
+            max-width: 340px;
             margin: 0 auto;
         }
 
         .login-logo { font-size: 50px; margin-bottom: 8px; }
         .login-title { color: #d4af37; font-size: 19px; font-weight: 900; letter-spacing: 2px; margin-bottom: 4px; }
-        .login-subtitle { color: #888; font-size: 11px; font-weight: 600; letter-spacing: 1px; margin-bottom: 20px; }
+        .login-subtitle { color: #888; font-size: 11px; font-weight: 600; letter-spacing: 1px; margin-bottom: 18px; }
 
         .login-input {
             width: 100%;
             background: #1e1e1e;
             border: 1px solid #333;
             color: #f1c40f;
-            padding: 14px;
+            padding: 13px 14px;
             border-radius: 8px;
             font-size: 16px !important;
-            margin-bottom: 12px;
+            margin-bottom: 11px;
             outline: none;
             user-select: text;
         }
@@ -87,25 +89,24 @@
             font-weight: 900;
             letter-spacing: 1px;
             cursor: pointer;
-            margin-top: 6px;
+            margin-top: 4px;
         }
+        .login-btn:disabled { opacity: 0.6; cursor: not-allowed; }
 
         .login-status {
             color: #e74c3c;
             font-size: 12px;
             margin-top: 12px;
             font-weight: bold;
-            min-height: 18px;
+            min-height: 20px;
+            line-height: 1.4;
         }
 
-        .btn-bypass {
-            background: transparent;
-            color: #777;
-            border: none;
-            font-size: 11px;
-            margin-top: 16px;
-            cursor: pointer;
-            text-decoration: underline;
+        .login-hint {
+            color: #6b7280;
+            font-size: 10.5px;
+            margin-top: 14px;
+            line-height: 1.4;
         }
 
         /* 2. NOT GİRİŞ MASASI */
@@ -117,24 +118,32 @@
             align-items: center;
             justify-content: space-between;
             min-height: 48px;
+            gap: 6px;
         }
 
-        .brand { display: flex; align-items: center; gap: 8px; }
-        .brand-logo { font-size: 20px; }
-        .brand-title { font-size: 12px; font-weight: 900; color: #d4af37; letter-spacing: 1px; }
+        .brand { display: flex; align-items: center; gap: 8px; min-width: 0; }
+        .brand-logo { font-size: 20px; flex-shrink: 0; }
+        .brand-text { min-width: 0; }
+        .brand-title { font-size: 11.5px; font-weight: 900; color: #d4af37; letter-spacing: 0.8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
         .course-tag {
             background: #2a2a2e;
             border: 1px solid #d4af37;
             color: #f1c40f;
-            padding: 3px 8px;
+            padding: 2px 7px;
             border-radius: 6px;
             font-size: 10px;
             font-weight: bold;
             cursor: pointer;
+            display: inline-block;
+            max-width: 195px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            margin-top: 2px;
         }
 
-        .header-actions { display: flex; gap: 4px; }
+        .header-actions { display: flex; gap: 4px; flex-shrink: 0; }
         .btn-header {
             background: #26262a;
             color: #d4af37;
@@ -145,6 +154,7 @@
             font-weight: bold;
             cursor: pointer;
         }
+        .btn-header:disabled { opacity: 0.6; }
         .btn-download { background: #0969da; color: #fff; border: none; font-weight: 900; }
         .btn-list { background: #238636; color: #fff; border: none; }
         .btn-sync { background: #d4af37; color: #121212; border: none; font-weight: 900; }
@@ -153,13 +163,29 @@
         .progress-bar-container { height: 3px; background-color: #222; width: 100%; }
         .progress-bar { height: 100%; background: linear-gradient(90deg, #d4af37, #2ea043); width: 0%; transition: width 0.3s ease; }
 
+        .sync-meta-bar {
+            background: #161618;
+            border-bottom: 1px solid #242426;
+            padding: 3px 12px;
+            font-size: 9.5px;
+            color: #8b949e;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .sync-room-pill {
+            color: #58a6ff;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
         .search-container { padding: 6px 12px 2px 12px; }
         .search-input {
             width: 100%;
             background: #1c1c1e;
             border: 1px solid #333;
             color: #f1c40f;
-            padding: 8px 12px;
+            padding: 7px 12px;
             border-radius: 7px;
             font-size: 16px !important;
             outline: none;
@@ -167,84 +193,147 @@
         }
         .search-input:focus { border-color: #d4af37; }
 
-        .student-section { padding: 4px 12px 2px 12px; display: flex; flex-direction: column; gap: 2px; }
+        .student-section { padding: 4px 12px 2px 12px; display: flex; flex-direction: column; gap: 3px; }
         .student-counter { font-size: 10px; color: #888; font-weight: 600; display: flex; justify-content: space-between; }
-        
-        .student-card { 
-            background: #1c1c1e; 
-            border: 1px solid #2c2c2e; 
-            border-radius: 10px; 
-            padding: 8px 12px; 
-            display: flex; 
-            justify-content: space-between; 
-            align-items: center; 
+
+        .student-card {
+            background: #1c1c1e;
+            border: 1px solid #2c2c2e;
+            border-radius: 10px;
+            padding: 8px 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            transition: border-color 0.2s, background-color 0.2s;
         }
+        .student-card.absent {
+            background: #2b1a1a;
+            border-color: #e74c3c;
+        }
+        .student-info { min-width: 0; flex: 1; }
         .student-info .no { font-size: 11px; color: #d4af37; font-weight: bold; }
-        .student-info .name { font-size: 14px; color: #fff; font-weight: 700; }
-        .student-total { text-align: right; }
+        .student-info .name { font-size: 14px; color: #fff; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+        .btn-status-toggle {
+            background: #143522;
+            color: #2ea043;
+            border: 1px solid #2ea043;
+            border-radius: 8px;
+            padding: 5px 9px;
+            font-size: 10.5px;
+            font-weight: 800;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+        .btn-status-toggle.absent {
+            background: #4a1c1c;
+            color: #ff6b6b;
+            border-color: #e74c3c;
+        }
+
+        .student-total { text-align: right; flex-shrink: 0; }
         .student-total .score { font-size: 22px; font-weight: 900; color: #2ea043; }
+        .student-card.absent .student-total .score { color: #ff6b6b; }
         .student-total .label { font-size: 8px; color: #777; text-transform: uppercase; }
 
         /* SORU BUBBLE LİSTESİ */
         .questions-scroll { display: flex; gap: 6px; padding: 4px 12px; overflow-x: auto; scrollbar-width: none; }
         .questions-scroll::-webkit-scrollbar { display: none; }
 
-        .q-pill { background: #252528; border: 1px solid #333; border-radius: 8px; min-width: 52px; padding: 4px; display: flex; flex-direction: column; align-items: center; cursor: pointer; }
+        .q-pill { background: #252528; border: 1px solid #333; border-radius: 8px; min-width: 52px; padding: 4px; display: flex; flex-direction: column; align-items: center; cursor: pointer; flex-shrink: 0; }
         .q-pill.active { background: #d4af37; border-color: #f1c40f; transform: scale(1.04); }
         .q-pill.active .q-title, .q-pill.active .q-val, .q-pill.active .q-max { color: #121212 !important; }
         .q-pill .q-title { font-size: 10px; color: #aaa; font-weight: 600; }
         .q-pill .q-val { font-size: 13.5px; font-weight: 800; color: #fff; margin: 1px 0; }
         .q-pill .q-max { font-size: 8px; color: #666; }
 
-        .active-question-display { text-align: center; padding: 1px 0; }
-        .active-question-display .title { font-size: 11px; color: #bbb; }
-        .active-question-display .val-preview { font-size: 32px; font-weight: 900; color: #d4af37; }
+        .active-question-display { text-align: center; padding: 2px 12px; }
+        .active-question-display .title { font-size: 11px; color: #bbb; font-weight: 600; }
+        .active-question-display .kazanim {
+            font-size: 9.5px;
+            color: #7d8590;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            margin-top: 1px;
+        }
+        .active-question-display .val-preview { font-size: 30px; font-weight: 900; color: #d4af37; line-height: 1.1; }
+        .active-question-display .val-preview.warn { color: #ff6b6b; }
 
         /* TUŞ TAKIMI */
-        .keypad-container { 
-            margin-top: auto; 
-            background: #18181a; 
-            border-top: 1px solid #282828; 
-            padding: 6px 8px calc(24px + env(safe-area-inset-bottom)) 8px;
+        .keypad-container {
+            margin-top: auto;
+            background: #18181a;
+            border-top: 1px solid #282828;
+            padding: 6px 8px calc(20px + env(safe-area-inset-bottom)) 8px;
         }
         .nav-controls { display: flex; gap: 6px; margin-bottom: 5px; }
         .nav-btn { flex: 1; background: #2a2a2e; color: #fff; border: none; padding: 7px; border-radius: 7px; font-size: 11px; font-weight: bold; cursor: pointer; }
 
         .keypad-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
-        .key { 
-            background: #26262a; 
-            color: #fff; 
-            border: none; 
-            border-radius: 8px; 
+        .key {
+            background: #26262a;
+            color: #fff;
+            border: none;
+            border-radius: 8px;
             height: 42px;
-            font-size: 20px; 
-            font-weight: 700; 
-            display: flex; 
-            align-items: center; 
-            justify-content: center; 
-            cursor: pointer; 
+            font-size: 20px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
         }
         .key:active { background: #d4af37; color: #121212; }
         .key.btn-action { background: #34343a; font-size: 15px; }
         .key.btn-enter { background: #238636; color: #fff; font-size: 12px; font-weight: 800; }
+        .key:disabled { opacity: 0.35; cursor: not-allowed; }
 
         /* MODALLAR */
         .modal { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.88); padding: 18px; z-index: 3000; align-items: center; justify-content: center; }
-        .modal-content { background: #1c1c1e; border: 1px solid #333; border-radius: 14px; padding: 16px; width: 100%; max-width: 360px; max-height: 85dvh; display: flex; flex-direction: column; }
+        .modal-content { background: #1c1c1e; border: 1px solid #333; border-radius: 14px; padding: 16px; width: 100%; max-width: 370px; max-height: 86dvh; display: flex; flex-direction: column; overflow-y: auto; }
         .modal-content h3 { color: #d4af37; margin-bottom: 8px; font-size: 16px; text-align: center; }
-        
+
         .student-list-scroll { overflow-y: auto; margin: 8px 0; display: flex; flex-direction: column; gap: 6px; padding-right: 3px; }
         .student-item { background: #252528; border: 1px solid #333; border-radius: 7px; padding: 8px 10px; display: flex; justify-content: space-between; align-items: center; cursor: pointer; }
-        
+
         .student-item.graded { background: #143522; border: 1px solid #2ea043; }
         .student-item.graded .st-name { color: #2ea043; font-weight: bold; }
         .student-item.graded .st-badge { background: #2ea043; color: #121212; font-weight: 900; }
-        
+
+        .student-item.absent { background: #331919; border: 1px solid #e74c3c; }
+        .student-item.absent .st-name { color: #ff8080; font-weight: bold; }
+        .student-item.absent .st-badge { background: #e74c3c; color: #fff; font-weight: 900; }
+
         .student-item .st-no { font-size: 10px; color: #aaa; }
         .student-item .st-name { font-size: 13px; color: #fff; }
         .student-item .st-badge { background: #333; color: #bbb; font-size: 10.5px; padding: 2px 7px; border-radius: 10px; font-weight: bold; }
 
         .modal-btn { width: 100%; background: #d4af37; color: #121212; border: none; padding: 11px; border-radius: 8px; font-weight: 900; font-size: 12.5px; cursor: pointer; margin-top: 6px; }
+        .field-label { font-size: 11px; color: #d4af37; font-weight: bold; margin: 6px 0 4px 0; display: block; }
+        .sync-row { display: flex; gap: 6px; margin-bottom: 8px; }
+        .sync-row .login-input { margin-bottom: 0; padding: 9px 10px; font-size: 13px !important; }
+        .btn-mini { background: #238636; color: #fff; border: none; border-radius: 8px; padding: 0 12px; font-weight: 800; font-size: 11.5px; cursor: pointer; white-space: nowrap; }
+
+        .toast {
+            position: fixed;
+            bottom: 18px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(22, 27, 34, 0.96);
+            color: #f1c40f;
+            border: 1px solid #d4af37;
+            padding: 9px 16px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 700;
+            z-index: 4000;
+            display: none;
+            box-shadow: 0 6px 20px rgba(0,0,0,0.5);
+            max-width: 90vw;
+            text-align: center;
+        }
     </style>
 </head>
 <body>
@@ -254,15 +343,18 @@
         <div class="login-box">
             <div class="login-logo">🦁</div>
             <div class="login-title">ARSLANOĞLU GROUP</div>
-            <div class="login-subtitle">MOBİL ÖĞRETMEN GİRİŞİ</div>
+            <div class="login-subtitle">MOBİL ÖĞRETMEN GİRİŞİ (GOOGLE E-TABLO)</div>
 
-            <input type="text" id="loginUser" class="login-input" placeholder="Kullanıcı Adı..." autocapitalize="none">
-            <input type="password" id="loginPass" class="login-input" placeholder="Şifre...">
+            <input type="text" id="loginUser" class="login-input" placeholder="Kullanıcı Adı..." autocapitalize="none" autocomplete="username">
+            <input type="password" id="loginPass" class="login-input" placeholder="Şifre..." autocomplete="current-password">
 
             <button class="login-btn" id="btnSubmit" onclick="handleLogin()">GİRİŞ YAP ➔</button>
             <div id="loginStatus" class="login-status"></div>
 
-            <button class="btn-bypass" onclick="loginSuccess('Yönetici')">⚡ Şifresiz Doğrudan Not Girişine Geç</button>
+            <div class="login-hint">
+                Giriş bilgileri <b>OYSS Sınav Programı Takip</b> Google Tablosundan canlı doğrulanır.<br>
+                Daha önce doğrulanan hesaplar çevrimdışıyken de giriş yapabilir.
+            </div>
         </div>
     </div>
 
@@ -270,21 +362,26 @@
     <div class="header">
         <div class="brand">
             <div class="brand-logo">🦁</div>
-            <div>
+            <div class="brand-text">
                 <div class="brand-title" id="teacherBadge">ÖĞRETMEN</div>
                 <div class="course-tag" onclick="openCourseModal()" id="courseBadge">📐 Matematik (9-A) ▾</div>
             </div>
         </div>
         <div class="header-actions">
-            <button class="btn-header btn-download" onclick="fetchSetupFromDesktop()">📥 İndir</button>
+            <button class="btn-header btn-download" id="btnDownload" onclick="fetchSetupFromDesktop(false)">📥 İndir</button>
             <button class="btn-header btn-list" onclick="openStudentListModal()">📋 Liste</button>
-            <button class="btn-header btn-sync" onclick="syncDirectToCloud()">☁️ Bulut</button>
+            <button class="btn-header btn-sync" id="btnSync" onclick="openSyncModal()">☁️ Bulut</button>
             <button class="btn-header btn-logout" onclick="handleLogout()">Çıkış</button>
         </div>
     </div>
 
     <div class="progress-bar-container">
         <div class="progress-bar" id="progressBar"></div>
+    </div>
+
+    <div class="sync-meta-bar">
+        <span class="sync-room-pill" id="roomCodeBadge" onclick="openCourseModal()">🔒 Oda: Varsayılan</span>
+        <span id="lastSyncLabel">Son Bulut: —</span>
     </div>
 
     <!-- HIZLI ARAMA -->
@@ -298,11 +395,12 @@
             <span id="studentIndexLabel">Öğrenci: 1 / 5</span>
             <span id="percentCompleted">%0 Tamamlandı</span>
         </div>
-        <div class="student-card">
+        <div class="student-card" id="studentCard">
             <div class="student-info">
                 <div class="no" id="studentNo">No: 101</div>
                 <div class="name" id="studentName">Ali Yılmaz</div>
             </div>
+            <button class="btn-status-toggle" id="btnStatusToggle" onclick="toggleStudentAbsent()">✅ Girdi</button>
             <div class="student-total">
                 <div class="score" id="studentTotalScore">0</div>
                 <div class="label" id="scoreLabelText">Toplam Puan</div>
@@ -315,7 +413,8 @@
 
     <!-- AKTİF SORU VEYA TEK PUAN GÖSTERGESİ -->
     <div class="active-question-display">
-        <div class="title" id="activeQTitle">1. Soru Puanı (Maks: 10)</div>
+        <div class="title" id="activeQTitle">1. Soru Puanı (Maks: 10p)</div>
+        <div class="kazanim" id="activeQKazanim"></div>
         <div class="val-preview" id="activeQValue">-</div>
     </div>
 
@@ -325,7 +424,7 @@
             <button class="nav-btn" onclick="prevStudent()">⬅ Önceki</button>
             <button class="nav-btn" onclick="nextStudent()">Sonraki ➔</button>
         </div>
-        <div class="keypad-grid">
+        <div class="keypad-grid" id="keypadGrid">
             <button class="key" onclick="pressNum('1')">1</button>
             <button class="key" onclick="pressNum('2')">2</button>
             <button class="key" onclick="pressNum('3')">3</button>
@@ -341,21 +440,46 @@
         </div>
     </div>
 
-    <!-- ŞUBE SEÇİM MODAL -->
+    <!-- ŞUBE, FORMAT VE ODA KODU MODALI -->
     <div class="modal" id="courseModal">
         <div class="modal-content">
-            <h3>📐 Şube ve Format Seçimi</h3>
-            <p style="font-size:11px; color:#aaa; margin-bottom:12px; text-align:center;">Şubenizi ve sınav formatınızı belirleyiniz:</p>
-            
+            <h3>📐 Şube, Format & Oda Ayarları</h3>
+            <p style="font-size:11px; color:#aaa; margin-bottom:10px; text-align:center;">Şube değiştirseniz bile girdiğiniz notlar telefonunuzda korunur.</p>
+
             <div id="branchButtonsContainer" style="display:flex; flex-direction:column; gap:6px; margin-bottom:10px;"></div>
 
-            <label style="font-size:11px; color:#d4af37; font-weight:bold;">Sınav Formatı:</label>
-            <select id="selFormat" class="login-input" style="padding:9px; margin-bottom:12px; background:#1e1e1e; color:#f1c40f;" onchange="changeFormatManually(this.value)">
+            <label class="field-label">Sınav Formatı:</label>
+            <select id="selFormat" class="login-input" style="padding:9px; margin-bottom:10px; background:#1e1e1e; color:#f1c40f;" onchange="changeFormatManually(this.value)">
                 <option value="soru_bazli">📊 Soru Bazlı Ortak Sınav</option>
                 <option value="tek_puan">🎯 Tek Puanlı Klasik Sınav (Seçmeli)</option>
             </select>
 
+            <label class="field-label">🔒 Özel Senkronizasyon Oda Kodu:</label>
+            <div class="sync-row">
+                <input type="text" id="txtRoomCode" class="login-input" placeholder="Örn: A9K42 (Masaüstü ile aynı)" autocapitalize="none">
+                <button class="btn-mini" onclick="saveRoomCodeFromModal()">Kaydet</button>
+            </div>
+            <div style="font-size:10px; color:#8b949e; margin-bottom:8px;">
+                Masaüstü uygulamadaki QR kodu okuttuğunuzda oda kodu otomatik tanımlanır.
+            </div>
+
             <button class="modal-btn" style="background:#333; color:#fff;" onclick="closeCourseModal()">Kapat</button>
+        </div>
+    </div>
+
+    <!-- BULUT AKTARIM MODALI -->
+    <div class="modal" id="syncModal">
+        <div class="modal-content">
+            <h3>☁️ Buluta Aktarım Seçenekleri</h3>
+            <p id="syncSummaryText" style="font-size:11.5px; color:#bbb; text-align:center; margin-bottom:12px; line-height:1.45;"></p>
+
+            <button class="modal-btn" style="background:#238636; color:#fff;" onclick="syncDirectToCloud(true)">
+                🚀 Tüm Şubeleri Birlikte Buluta Aktar
+            </button>
+            <button class="modal-btn" style="background:#d4af37; color:#121212;" onclick="syncDirectToCloud(false)">
+                📤 Yalnızca Aktif Şubeyi Aktar
+            </button>
+            <button class="modal-btn" style="background:#333; color:#fff;" onclick="closeSyncModal()">İptal</button>
         </div>
     </div>
 
@@ -364,14 +488,17 @@
         <div class="modal-content">
             <h3>📋 Şube Öğrenci Listesi</h3>
             <div style="font-size:10.5px; color:#aaa; text-align:center; margin-bottom:6px;">
-                <span style="color:#2ea043; font-weight:bold;">✔ Yeşil:</span> Notu Girilenler | 
-                <span style="color:#888;">⏳ Gri:</span> Bekleyenler
+                <span style="color:#2ea043; font-weight:bold;">✔ Yeşil:</span> Girildi |
+                <span style="color:#ff6b6b; font-weight:bold;">🚫 Kırmızı:</span> Girmedi |
+                <span style="color:#888;">⏳ Gri:</span> Bekliyor
             </div>
             <input type="search" id="modalSearchInput" class="search-input" placeholder="🔍 Listede filtrele..." oninput="renderStudentListModal(this.value)">
             <div class="student-list-scroll" id="modalStudentListContainer"></div>
             <button class="modal-btn" style="background:#333; color:#fff;" onclick="closeStudentListModal()">Kapat</button>
         </div>
     </div>
+
+    <div class="toast" id="toastEl"></div>
 
     <script>
         let lastTouchEnd = 0;
@@ -380,15 +507,165 @@
             if (now - lastTouchEnd <= 300) event.preventDefault();
             lastTouchEnd = now;
         }, { passive: false });
-
         document.addEventListener('gesturestart', (e) => e.preventDefault());
 
         let currentActiveUser = "arslanoglu";
+        let currentRoomCode = "";
         let currentCourse = "Matematik";
         let currentBranch = "9-A";
         let currentExam = "1. Dönem 1. Ortak Yazılı";
-        let currentExamFormat = "soru_bazli"; // "soru_bazli" veya "tek_puan"
+        let currentExamFormat = "soru_bazli";
         let allBranchesData = {};
+        let examConfig = {};
+        let currentStudentIdx = 0;
+        let currentQuestionIdx = 0;
+        let inputBuffer = "";
+        let autoAdvanceTimer = null;
+
+        function showToast(msg, duration = 2600) {
+            const el = document.getElementById("toastEl");
+            el.innerText = msg;
+            el.style.display = "block";
+            clearTimeout(el._t);
+            el._t = setTimeout(() => { el.style.display = "none"; }, duration);
+        }
+
+        function sanitizeTopicPart(str) {
+            return String(str || "")
+                .replace(/İ/g, "i").replace(/I/g, "i").replace(/ı/g, "i")
+                .replace(/Ğ/g, "g").replace(/ğ/g, "g")
+                .replace(/Ü/g, "u").replace(/ü/g, "u")
+                .replace(/Ş/g, "s").replace(/ş/g, "s")
+                .replace(/Ö/g, "o").replace(/ö/g, "o")
+                .replace(/Ç/g, "c").replace(/ç/g, "c")
+                .toLowerCase()
+                .replace(/[^a-z0-9]/g, "");
+        }
+
+        function normalizeTRLower(str) {
+            return String(str || "").replace(/İ/g, "i").replace(/I/g, "ı").toLowerCase().trim();
+        }
+
+        function buildTopic(prefix) {
+            const u = sanitizeTopicPart(currentActiveUser) || "arslanoglu";
+            const r = sanitizeTopicPart(currentRoomCode);
+            return r ? `arslanoglu_${prefix}_${u}_${r}` : `arslanoglu_${prefix}_${u}`;
+        }
+
+        function updateRoomCodeUI() {
+            const badge = document.getElementById("roomCodeBadge");
+            badge.innerText = currentRoomCode ? `🔒 Oda: ${currentRoomCode}` : "🔓 Oda: Varsayılan (Ayarla)";
+            const input = document.getElementById("txtRoomCode");
+            if (input) input.value = currentRoomCode;
+        }
+
+        function applyUrlParams() {
+            try {
+                const params = new URLSearchParams(window.location.search);
+                const oda = params.get("oda") || params.get("room");
+                if (oda) {
+                    currentRoomCode = sanitizeTopicPart(oda);
+                    localStorage.setItem("arslanoglu_room_code", currentRoomCode);
+                } else {
+                    currentRoomCode = sanitizeTopicPart(localStorage.getItem("arslanoglu_room_code") || "");
+                }
+                const urlUser = params.get("u");
+                if (urlUser && !document.getElementById("loginUser").value) {
+                    document.getElementById("loginUser").value = urlUser;
+                }
+            } catch (e) {}
+            updateRoomCodeUI();
+        }
+
+        function saveRoomCodeFromModal() {
+            const raw = document.getElementById("txtRoomCode").value.trim();
+            currentRoomCode = sanitizeTopicPart(raw);
+            localStorage.setItem("arslanoglu_room_code", currentRoomCode);
+            updateRoomCodeUI();
+            showToast(currentRoomCode ? `🔒 Oda kodu kaydedildi: ${currentRoomCode}` : "Oda kodu temizlendi.");
+        }
+
+        // RFC-4180 uyumlu CSV ayrıştırıcı
+        function parseCSV(text) {
+            const rows = [];
+            let row = [];
+            let cell = "";
+            let inQuotes = false;
+            const cleanText = text.replace(/^\uFEFF/, "").replace(/\r\n/g, "\n").replace(/\r/g, "\n");
+            for (let i = 0; i < cleanText.length; i++) {
+                const ch = cleanText[i];
+                if (inQuotes) {
+                    if (ch === '"' && cleanText[i + 1] === '"') {
+                        cell += '"';
+                        i++;
+                    } else if (ch === '"') {
+                        inQuotes = false;
+                    } else {
+                        cell += ch;
+                    }
+                } else {
+                    if (ch === '"') {
+                        inQuotes = true;
+                    } else if (ch === ",") {
+                        row.push(cell.trim());
+                        cell = "";
+                    } else if (ch === "\n") {
+                        row.push(cell.trim());
+                        if (row.some(c => c !== "")) rows.push(row);
+                        row = [];
+                        cell = "";
+                    } else {
+                        cell += ch;
+                    }
+                }
+            }
+            if (cell !== "" || row.length > 0) {
+                row.push(cell.trim());
+                if (row.some(c => c !== "")) rows.push(row);
+            }
+            return rows;
+        }
+
+        async function sha256Hex(text) {
+            if (window.crypto && window.crypto.subtle) {
+                const data = new TextEncoder().encode(text);
+                const hash = await crypto.subtle.digest("SHA-256", data);
+                return Array.from(new Uint8Array(hash)).map(b => b.toString(16).padStart(2, "0")).join("");
+            }
+            // Fallback basit karmalama (yalnızca non-secure context çevrimdışı önbellek için)
+            let h = 2166136261;
+            for (let i = 0; i < text.length; i++) {
+                h ^= text.charCodeAt(i);
+                h = Math.imul(h, 16777619);
+            }
+            return (h >>> 0).toString(16);
+        }
+
+        async function fetchGoogleSheetCSV() {
+            const candidates = [
+                GOOGLE_TABLO_CSV_LINKI,
+                GOOGLE_TABLO_GVIZ_CSV,
+                "https://api.allorigins.win/raw?url=" + encodeURIComponent(GOOGLE_TABLO_CSV_LINKI),
+                "https://api.allorigins.win/raw?url=" + encodeURIComponent(GOOGLE_TABLO_GVIZ_CSV)
+            ];
+            let lastErr = null;
+            for (const url of candidates) {
+                try {
+                    const controller = new AbortController();
+                    const timer = setTimeout(() => controller.abort(), 7000);
+                    const res = await fetch(url, { cache: "no-store", signal: controller.signal });
+                    clearTimeout(timer);
+                    if (!res.ok) continue;
+                    const txt = await res.text();
+                    if (txt && txt.includes(",") && !txt.trim().startsWith("<!DOCTYPE")) {
+                        return txt;
+                    }
+                } catch (e) {
+                    lastErr = e;
+                }
+            }
+            throw lastErr || new Error("Google E-Tablo okunamadı");
+        }
 
         async function handleLogin() {
             const user = document.getElementById("loginUser").value.trim();
@@ -396,40 +673,46 @@
             const statusEl = document.getElementById("loginStatus");
             const btnEl = document.getElementById("btnSubmit");
 
-            if (!user || !pass) { statusEl.innerText = "Kullanıcı adı ve şifre yazınız!"; return; }
-
-            statusEl.style.color = "#f1c40f";
-            statusEl.innerText = "Doğrulanıyor... ⏳";
-            btnEl.disabled = true;
-
-            if (user.toLowerCase() === "arslanoglu" && pass === "123456") {
-                loginSuccess("Yönetici", "arslanoglu");
+            if (!user || !pass) {
+                statusEl.style.color = "#e74c3c";
+                statusEl.innerText = "Kullanıcı adı ve şifre yazınız!";
                 return;
             }
 
-            try {
-                const proxyUrl = "https://api.allorigins.win/raw?url=" + encodeURIComponent(GOOGLE_TABLO_CSV_LINKI);
-                const response = await fetch(proxyUrl, { cache: "no-store" });
-                if (!response.ok) throw new Error();
-                
-                const csvData = await response.text();
-                const lines = csvData.trim().split("\n");
-                const headers = lines[0].split(",").map(h => h.trim().toLowerCase().replace(/"/g, ""));
+            statusEl.style.color = "#f1c40f";
+            statusEl.innerText = "Google E-Tablodan doğrulanıyor... ⏳";
+            btnEl.disabled = true;
 
+            const normalizedUser = normalizeTRLower(user);
+            const credHash = await sha256Hex(`ars_v2:${normalizedUser}:${pass}`);
+
+            try {
+                const csvData = await fetchGoogleSheetCSV();
+                const parsed = parseCSV(csvData);
+                if (parsed.length < 2) throw new Error("Tablo boş");
+
+                const headers = parsed[0].map(h => normalizeTRLower(h));
                 let onay = false;
                 let ogretmenAdi = user;
+                let sheetOdaKodu = "";
 
-                for (let i = 1; i < lines.length; i++) {
-                    const row = lines[i].split(",").map(c => c.trim().replace(/"/g, ""));
-                    let rowData = {};
-                    headers.forEach((h, idx) => rowData[h] = row[idx]);
+                for (let i = 1; i < parsed.length; i++) {
+                    const row = parsed[i];
+                    const rowData = {};
+                    headers.forEach((h, idx) => { rowData[h] = (row[idx] || "").trim(); });
 
-                    if ((rowData["kullanici_adi"] || "").toLowerCase() === user.toLowerCase() && rowData["sifre"] === pass) {
-                        if ((rowData["durum"] || "Aktif").toLowerCase() === "aktif") {
+                    const rowUser = normalizeTRLower(rowData["kullanici_adi"] || rowData["kullanıcı_adı"] || "");
+                    const rowPass = String(rowData["sifre"] || rowData["şifre"] || "").trim();
+
+                    if (rowUser === normalizedUser && rowPass === pass) {
+                        const durum = normalizeTRLower(rowData["durum"] || "aktif");
+                        if (durum === "aktif" || durum === "active" || durum === "1") {
                             onay = true;
-                            ogretmenAdi = rowData["ad_soyad"] || user;
+                            ogretmenAdi = rowData["ad_soyad"] || rowData["ad soyad"] || user;
+                            sheetOdaKodu = sanitizeTopicPart(rowData["oda_kodu"] || rowData["senkron_kodu"] || "");
                             break;
                         } else {
+                            statusEl.style.color = "#e74c3c";
                             statusEl.innerText = "Üyeliğiniz pasif durumdadır!";
                             btnEl.disabled = false;
                             return;
@@ -438,30 +721,60 @@
                 }
 
                 if (onay) {
+                    // Çevrimdışı tekrar giriş için hash önbelleği sakla
+                    const cache = JSON.parse(localStorage.getItem("arslanoglu_offline_auth") || "{}");
+                    cache[normalizedUser] = { hash: credHash, name: ogretmenAdi, room: sheetOdaKodu };
+                    localStorage.setItem("arslanoglu_offline_auth", JSON.stringify(cache));
+
+                    if (sheetOdaKodu && !currentRoomCode) {
+                        currentRoomCode = sheetOdaKodu;
+                        localStorage.setItem("arslanoglu_room_code", currentRoomCode);
+                        updateRoomCodeUI();
+                    }
                     loginSuccess(ogretmenAdi, user);
                 } else {
+                    statusEl.style.color = "#e74c3c";
                     statusEl.innerText = "Kullanıcı adı veya şifre hatalı!";
                     btnEl.disabled = false;
                 }
             } catch (err) {
-                statusEl.innerHTML = "Google E-Tabloya bağlanılamadı.<br>Alttaki 'Şifresiz Geç' butonunu kullanabilirsiniz.";
+                // İnternet yoksa daha önce doğrulanmış yerel hash ile güvenli çevrimdışı giriş
+                const cache = JSON.parse(localStorage.getItem("arslanoglu_offline_auth") || "{}");
+                const cached = cache[normalizedUser];
+                if (cached && cached.hash === credHash) {
+                    if (cached.room && !currentRoomCode) {
+                        currentRoomCode = cached.room;
+                        localStorage.setItem("arslanoglu_room_code", currentRoomCode);
+                        updateRoomCodeUI();
+                    }
+                    showToast("📶 Çevrimdışı oturum doğrulandı.");
+                    loginSuccess(cached.name || user, user);
+                    return;
+                }
+                statusEl.style.color = "#e74c3c";
+                statusEl.innerHTML = "Google E-Tabloya bağlanılamadı.<br>İnternet bağlantınızı kontrol edip tekrar deneyin.";
                 btnEl.disabled = false;
             }
         }
 
         function loginSuccess(teacherName, rawUsername = "arslanoglu") {
-            currentActiveUser = rawUsername.toLowerCase().replace(/[^a-z0-9]/g, "");
+            currentActiveUser = sanitizeTopicPart(rawUsername) || "arslanoglu";
             localStorage.setItem("arslanoglu_user_session", teacherName);
             localStorage.setItem("arslanoglu_raw_user", currentActiveUser);
             document.getElementById("teacherBadge").innerText = teacherName.toUpperCase();
             document.getElementById("loginScreen").style.display = "none";
+            document.getElementById("btnSubmit").disabled = false;
+
+            loadAllLocalBranchesMeta();
             loadCourseData();
-            fetchSetupFromDesktop(true); // Açılışta masaüstünden yeni kurulum var mı kontrol et
+            updateRoomCodeUI();
+            updateLastSyncUI();
+            fetchSetupFromDesktop(true);
             renderUI();
         }
 
         function handleLogout() {
-            if (confirm("Oturumu kapatmak istediğinize emin misiniz?")) {
+            if (confirm("Oturumu kapatmak istediğinize emin misiniz? (Kayıtlı notlarınız silinmez)")) {
                 localStorage.removeItem("arslanoglu_user_session");
                 localStorage.removeItem("arslanoglu_raw_user");
                 document.getElementById("loginUser").value = "";
@@ -472,82 +785,302 @@
             }
         }
 
-        window.addEventListener("DOMContentLoaded", () => {
+        // Giriş ekranında Enter tuşu desteği
+        document.addEventListener("DOMContentLoaded", () => {
+            applyUrlParams();
+            ["loginUser", "loginPass"].forEach(id => {
+                document.getElementById(id).addEventListener("keydown", (e) => {
+                    if (e.key === "Enter") handleLogin();
+                });
+            });
+
             const savedSession = localStorage.getItem("arslanoglu_user_session");
             const savedRawUser = localStorage.getItem("arslanoglu_raw_user");
             if (savedSession) loginSuccess(savedSession, savedRawUser || "arslanoglu");
         });
 
-        // 🔴 MASAÜSTÜNDEN BOYUT SINIRSIZ DOSYA EKİ İLE KURULUM İNDİRME MOTORU
+        // Fiziksel klavye desteği (tablet/bilgisayar kullanımı için)
+        document.addEventListener("keydown", (e) => {
+            if (document.getElementById("loginScreen").style.display !== "none") return;
+            const activeTag = (document.activeElement && document.activeElement.tagName || "").toLowerCase();
+            if (activeTag === "input" || activeTag === "textarea" || activeTag === "select") return;
+            if (document.getElementById("courseModal").style.display === "flex" ||
+                document.getElementById("studentListModal").style.display === "flex" ||
+                document.getElementById("syncModal").style.display === "flex") return;
+
+            if (e.key >= "0" && e.key <= "9") {
+                e.preventDefault();
+                pressNum(e.key);
+            } else if (e.key === "Enter") {
+                e.preventDefault();
+                confirmAndNext();
+            } else if (e.key === "Backspace" || e.key === "Delete" || e.key.toLowerCase() === "c") {
+                e.preventDefault();
+                clearScore();
+            } else if (e.key === "ArrowLeft") {
+                e.preventDefault();
+                prevStudent();
+            } else if (e.key === "ArrowRight") {
+                e.preventDefault();
+                nextStudent();
+            } else if (e.key.toLowerCase() === "g") {
+                e.preventDefault();
+                toggleStudentAbsent();
+            }
+        });
+
+        // SORU ŞEMASI NORMALİZASYONU (soru_no/puan <-> no/max tam uyumu)
+        function normalizeQuestions(rawQuestions, format) {
+            if (format === "tek_puan") {
+                return [{ no: 1, max: 100, kazanim: "100 Üzerinden Tek Sınav Notu" }];
+            }
+            if (!Array.isArray(rawQuestions) || rawQuestions.length === 0) {
+                return [
+                    { no: 1, max: 10, kazanim: "" }, { no: 2, max: 10, kazanim: "" },
+                    { no: 3, max: 15, kazanim: "" }, { no: 4, max: 15, kazanim: "" },
+                    { no: 5, max: 10, kazanim: "" }, { no: 6, max: 10, kazanim: "" },
+                    { no: 7, max: 15, kazanim: "" }, { no: 8, max: 15, kazanim: "" }
+                ];
+            }
+            return rawQuestions.map((q, idx) => {
+                const no = Number(q.no ?? q.soru_no ?? (idx + 1)) || (idx + 1);
+                const max = Number(q.max ?? q.puan ?? 10);
+                return {
+                    no,
+                    max: Number.isFinite(max) && max > 0 ? max : 10,
+                    kazanim: q.kazanim || ""
+                };
+            });
+        }
+
+        function normalizeStudents(rawStudents, qList, format) {
+            const isTek = format === "tek_puan";
+            return (rawStudents || []).map(st => {
+                let sc = Array.isArray(st.scores) ? st.scores.map(v => {
+                    const n = Number(v);
+                    return Number.isFinite(n) && n >= 0 ? n : 0;
+                }) : [];
+                if (isTek) {
+                    sc = [sc.length > 0 ? sc[0] : 0];
+                } else {
+                    while (sc.length < qList.length) sc.push(0);
+                    sc = sc.slice(0, qList.length);
+                }
+                const durum = st.durum === "Girmedi" ? "Girmedi" : "Girdi";
+                const hasScore = sc.some(v => v > 0);
+                const graded = typeof st.graded === "boolean" ? st.graded : (durum === "Girmedi" || hasScore);
+                return {
+                    no: String(st.no ?? "").trim(),
+                    name: String(st.name ?? st.ad_soyad ?? "").trim(),
+                    scores: sc,
+                    durum,
+                    graded
+                };
+            });
+        }
+
+        function getMetaStorageKey() {
+            return `ars_meta_${currentActiveUser}`;
+        }
+
+        function saveAllLocalBranchesMeta() {
+            const meta = {
+                ders: currentCourse,
+                sinav: currentExam,
+                formati: currentExamFormat,
+                aktifSube: currentBranch,
+                subeler: allBranchesData
+            };
+            localStorage.setItem(getMetaStorageKey(), JSON.stringify(meta));
+        }
+
+        function loadAllLocalBranchesMeta() {
+            const saved = localStorage.getItem(getMetaStorageKey());
+            if (!saved) return;
+            try {
+                const meta = JSON.parse(saved);
+                if (meta.ders) currentCourse = meta.ders;
+                if (meta.sinav) currentExam = meta.sinav;
+                if (meta.formati) currentExamFormat = meta.formati;
+                if (meta.aktifSube) currentBranch = meta.aktifSube;
+                if (meta.subeler && typeof meta.subeler === "object") {
+                    allBranchesData = meta.subeler;
+                }
+            } catch (e) {}
+        }
+
+        function getStorageKey(course = currentCourse, branch = currentBranch) {
+            return `ars_exam_${currentActiveUser}_${normalizeTRLower(course)}_${normalizeTRLower(branch)}`;
+        }
+
+        function updateLastSyncUI() {
+            const ts = localStorage.getItem(`ars_last_sync_${currentActiveUser}`);
+            document.getElementById("lastSyncLabel").innerText = ts ? `Son Bulut: ${ts}` : "Son Bulut: —";
+        }
+
+        // MASAÜSTÜNDEN BOYUT SINIRSIZ KURULUM İNDİRME MOTORU
         async function fetchSetupFromDesktop(silent = false) {
-            const topic = "arslanoglu_setup_" + currentActiveUser;
+            const btn = document.getElementById("btnDownload");
+            if (!silent && btn) { btn.disabled = true; btn.innerText = "⏳"; }
+            const topic = buildTopic("setup");
+
             try {
                 const res = await fetch(`https://ntfy.sh/${topic}/json?poll=1`, { cache: "no-store" });
-                if (!res.ok) return;
+                if (!res.ok) throw new Error("Sunucu yanıt vermedi");
                 const txt = await res.text();
-                const lines = txt.trim().split("\n");
-                if (lines.length === 0 || lines[0] === "") return;
+                const lines = txt.trim().split("\n").filter(Boolean);
+                if (lines.length === 0) {
+                    if (!silent) alert(`Masaüstünden gönderilmiş sınav kurulumu bulunamadı.\n\nAktif Kanal: ${topic}`);
+                    return;
+                }
 
-                const lastMsg = JSON.parse(lines[lines.length - 1]);
+                // En son geçerli kurulum paketini bul
                 let setupData = null;
-
-                if (lastMsg.attachment && lastMsg.attachment.url) {
-                    const fileRes = await fetch(lastMsg.attachment.url);
-                    setupData = await fileRes.json();
-                } else if (lastMsg.message) {
-                    setupData = JSON.parse(lastMsg.message);
+                let setupMsgId = "";
+                for (let i = lines.length - 1; i >= 0; i--) {
+                    try {
+                        const msg = JSON.parse(lines[i]);
+                        let data = null;
+                        if (msg.attachment && msg.attachment.url) {
+                            const fileRes = await fetch(msg.attachment.url, { cache: "no-store" });
+                            if (fileRes.ok) data = await fileRes.json();
+                        } else if (msg.message) {
+                            data = JSON.parse(msg.message);
+                        }
+                        if (data && data.type === "setup" && data.subeler) {
+                            setupData = data;
+                            setupMsgId = msg.id || String(msg.time || "");
+                            break;
+                        }
+                    } catch (e) {}
                 }
 
-                if (setupData && setupData.type === "setup" && setupData.subeler) {
-                    currentCourse = setupData.ders || "Matematik";
-                    currentExam = setupData.sinav || "1. Ortak Yazılı";
-                    currentExamFormat = setupData.formati || "soru_bazli";
-                    allBranchesData = setupData.subeler;
+                if (!setupData) {
+                    if (!silent) alert("Bulutta geçerli bir sınav kurulum paketi bulunamadı.");
+                    return;
+                }
 
-                    const subeler = Object.keys(allBranchesData);
-                    currentBranch = subeler[0] || "9-A";
+                // Sessiz açılış kontrolünde aynı paketi tekrar indirip yerel notları ezme
+                const lastAppliedId = localStorage.getItem(`ars_last_setup_id_${topic}`);
+                if (silent && setupMsgId && setupMsgId === lastAppliedId) {
+                    return;
+                }
 
-                    switchBranch(currentBranch);
+                currentCourse = setupData.ders || "Matematik";
+                currentExam = setupData.sinav || "1. Ortak Yazılı";
+                currentExamFormat = setupData.formati || "soru_bazli";
+                allBranchesData = setupData.subeler;
 
-                    if (!silent) {
-                        alert(`🎉 BİLGİSAYARDAN YENİ KURULUM ALINDI!\n\n📚 Ders: ${currentCourse}\n🎯 Format: ${currentExamFormat === 'tek_puan' ? 'Tek Puanlı Sınav' : 'Soru Bazlı Sınav'}\n🏫 Şubeler: ${subeler.join(", ")}\n\nSistem başarıyla kuruldu!`);
+                const subeler = Object.keys(allBranchesData);
+                if (subeler.length === 0) return;
+
+                // Her şubeyi mevcut yerel notlarla akıllıca birleştir (manuel indirmede kullanıcıya sor)
+                const overwriteLocal = !silent && Object.keys(allBranchesData).some(s => localStorage.getItem(getStorageKey(currentCourse, s)))
+                    ? confirm("Masaüstünden yeni kurulum bulundu.\n\nTelefondaki mevcut notlar masaüstü verisiyle GÜNCELLENSİN mi?\n(İptal derseniz telefonunuzda girilmiş notlar korunur, yalnızca yeni öğrenciler/sorular güncellenir.)")
+                    : false;
+
+                subeler.forEach(s => {
+                    const bInfo = allBranchesData[s];
+                    const qList = normalizeQuestions(bInfo.questions, currentExamFormat);
+                    const incomingStudents = normalizeStudents(bInfo.ogrenciler, qList, currentExamFormat);
+                    const key = getStorageKey(currentCourse, s);
+                    const existingRaw = localStorage.getItem(key);
+
+                    let finalStudents = incomingStudents;
+                    if (!overwriteLocal && existingRaw) {
+                        try {
+                            const existingCfg = JSON.parse(existingRaw);
+                            const existingMap = {};
+                            (existingCfg.students || []).forEach(st => { existingMap[String(st.no)] = st; });
+                            finalStudents = incomingStudents.map(st => {
+                                const old = existingMap[st.no];
+                                if (old && (old.graded || old.durum === "Girmedi" || (old.scores || []).some(v => v > 0))) {
+                                    let sc = Array.isArray(old.scores) ? [...old.scores] : [];
+                                    if (currentExamFormat === "tek_puan") {
+                                        sc = [sc.length > 0 ? sc[0] : 0];
+                                    } else {
+                                        while (sc.length < qList.length) sc.push(0);
+                                        sc = sc.slice(0, qList.length);
+                                    }
+                                    return {
+                                        no: st.no,
+                                        name: st.name,
+                                        scores: sc,
+                                        durum: old.durum === "Girmedi" ? "Girmedi" : "Girdi",
+                                        graded: true
+                                    };
+                                }
+                                return st;
+                            });
+                        } catch (e) {}
                     }
+
+                    const cfg = {
+                        ders: currentCourse,
+                        sube: s,
+                        sinav: currentExam,
+                        formati: currentExamFormat,
+                        questions: qList,
+                        students: finalStudents
+                    };
+                    localStorage.setItem(key, JSON.stringify(cfg));
+                });
+
+                if (setupMsgId) localStorage.setItem(`ars_last_setup_id_${topic}`, setupMsgId);
+                currentBranch = subeler.includes(currentBranch) ? currentBranch : subeler[0];
+                saveAllLocalBranchesMeta();
+                switchBranch(currentBranch);
+
+                if (!silent) {
+                    alert(`🎉 BİLGİSAYARDAN KURULUM ALINDI!\n\n📚 Ders: ${currentCourse}\n🎯 Format: ${currentExamFormat === 'tek_puan' ? 'Tek Puanlı Sınav' : 'Soru Bazlı Sınav'}\n🏫 Şubeler: ${subeler.join(", ")}\n\nNot girişine hazırsınız!`);
+                } else {
+                    showToast(`📥 Yeni kurulum alındı (${currentCourse})`);
                 }
-            } catch(e) {
-                if (!silent) alert("Masaüstünden henüz gönderilmiş bir sınav kurulumu bulunamadı.");
+            } catch (e) {
+                if (!silent) alert("Masaüstünden henüz gönderilmiş bir sınav kurulumu bulunamadı veya bağlantı kurulamadı.");
+            } finally {
+                if (!silent && btn) { btn.disabled = false; btn.innerText = "📥 İndir"; }
             }
         }
 
+        // ŞUBE DEĞİŞTİRME — localStorage'daki güncel notları KORUR (Bug #4 düzeltmesi)
         function switchBranch(branchName) {
+            if (examConfig && examConfig.students && examConfig.students.length > 0) {
+                saveToStorage();
+            }
             currentBranch = branchName;
-            const branchInfo = allBranchesData[branchName];
+            const key = getStorageKey(currentCourse, branchName);
+            const saved = localStorage.getItem(key);
 
-            if (branchInfo) {
-                const isTek = (currentExamFormat === "tek_puan");
-                const qList = isTek ? [{ no: 1, max: 100 }] : (branchInfo.questions || [{ no: 1, max: 10 }]);
-
+            if (saved) {
+                try {
+                    const parsed = JSON.parse(saved);
+                    const qList = normalizeQuestions(parsed.questions, parsed.formati || currentExamFormat);
+                    examConfig = {
+                        ders: currentCourse,
+                        sube: currentBranch,
+                        sinav: parsed.sinav || currentExam,
+                        formati: parsed.formati || currentExamFormat,
+                        questions: qList,
+                        students: normalizeStudents(parsed.students, qList, parsed.formati || currentExamFormat)
+                    };
+                    currentExamFormat = examConfig.formati;
+                } catch (e) {}
+            } else if (allBranchesData[branchName]) {
+                const branchInfo = allBranchesData[branchName];
+                const qList = normalizeQuestions(branchInfo.questions, currentExamFormat);
                 examConfig = {
                     ders: currentCourse,
                     sube: currentBranch,
                     sinav: currentExam,
                     formati: currentExamFormat,
                     questions: qList,
-                    students: (branchInfo.ogrenciler || []).map(st => {
-                        let sc = st.scores || [];
-                        if (isTek) {
-                            sc = [sc.length > 0 ? sc[0] : 0];
-                        } else {
-                            while (sc.length < qList.length) sc.push(0);
-                        }
-                        return {
-                            no: st.no,
-                            name: st.name,
-                            scores: sc
-                        };
-                    })
+                    students: normalizeStudents(branchInfo.ogrenciler, qList, currentExamFormat)
                 };
             }
+
             saveToStorage();
+            saveAllLocalBranchesMeta();
             currentStudentIdx = 0;
             currentQuestionIdx = 0;
             inputBuffer = "";
@@ -558,23 +1091,21 @@
             currentExamFormat = val;
             examConfig.formati = val;
             if (val === "tek_puan") {
-                examConfig.questions = [{ no: 1, max: 100 }];
+                examConfig.questions = normalizeQuestions([], "tek_puan");
                 examConfig.students.forEach(st => {
-                    st.scores = [st.scores.length > 0 ? st.scores[0] : 0];
+                    const sum = (st.scores || []).reduce((a, b) => a + b, 0);
+                    st.scores = [Math.min(100, sum)];
                 });
             } else {
-                if (examConfig.questions.length === 1 && examConfig.questions[0].max === 100) {
-                    examConfig.questions = [
-                        { no: 1, max: 10 }, { no: 2, max: 10 }, { no: 3, max: 15 },
-                        { no: 4, max: 15 }, { no: 5, max: 10 }, { no: 6, max: 10 },
-                        { no: 7, max: 15 }, { no: 8, max: 15 }
-                    ];
-                    examConfig.students.forEach(st => {
-                        st.scores = Array(8).fill(0);
-                    });
-                }
+                const bInfo = allBranchesData[currentBranch];
+                const qList = bInfo && bInfo.questions ? normalizeQuestions(bInfo.questions, "soru_bazli") : normalizeQuestions([], "soru_bazli");
+                examConfig.questions = qList;
+                examConfig.students.forEach(st => {
+                    st.scores = Array(qList.length).fill(0);
+                });
             }
             saveToStorage();
+            saveAllLocalBranchesMeta();
             currentStudentIdx = 0;
             currentQuestionIdx = 0;
             inputBuffer = "";
@@ -588,15 +1119,25 @@
             const subeler = Object.keys(allBranchesData);
 
             if (subeler.length === 0) {
-                container.innerHTML = "<div style='color:#888; font-size:12px;'>Masaüstünden henüz şube aktarılmadı. '9-A' aktif.</div>";
+                container.innerHTML = `<div style='color:#888; font-size:12px; text-align:center;'>Masaüstünden henüz şube aktarılmadı. Aktif şube: <b>${currentBranch}</b></div>`;
             } else {
                 subeler.forEach(s => {
+                    const saved = localStorage.getItem(getStorageKey(currentCourse, s));
+                    let infoTxt = "";
+                    if (saved) {
+                        try {
+                            const cfg = JSON.parse(saved);
+                            const gCount = (cfg.students || []).filter(isStudentCompleted).length;
+                            const total = (cfg.students || []).length;
+                            infoTxt = ` (${gCount}/${total})`;
+                        } catch (e) {}
+                    }
                     const btn = document.createElement("button");
                     btn.className = "modal-btn";
                     btn.style.margin = "3px 0";
                     btn.style.background = s === currentBranch ? "#d4af37" : "#26262a";
                     btn.style.color = s === currentBranch ? "#121212" : "#fff";
-                    btn.innerText = `🏫 ${s} Şubesi`;
+                    btn.innerText = `🏫 ${s} Şubesi${infoTxt}`;
                     btn.onclick = () => {
                         switchBranch(s);
                         closeCourseModal();
@@ -605,6 +1146,7 @@
                 });
             }
             document.getElementById("selFormat").value = currentExamFormat;
+            document.getElementById("txtRoomCode").value = currentRoomCode;
             document.getElementById("courseModal").style.display = "flex";
         }
 
@@ -612,62 +1154,83 @@
             document.getElementById("courseModal").style.display = "none";
         }
 
-        function getStorageKey() {
-            return `ars_exam_${currentCourse.toLowerCase()}_${currentBranch.toLowerCase()}`;
-        }
-
-        let examConfig = {};
-
         function loadCourseData() {
             const key = getStorageKey();
             const saved = localStorage.getItem(key);
             if (saved) {
-                try { 
-                    examConfig = JSON.parse(saved); 
-                    currentExamFormat = examConfig.formati || "soru_bazli";
-                    return; 
-                } catch(e) {}
+                try {
+                    const parsed = JSON.parse(saved);
+                    currentExamFormat = parsed.formati || currentExamFormat || "soru_bazli";
+                    const qList = normalizeQuestions(parsed.questions, currentExamFormat);
+                    examConfig = {
+                        ders: parsed.ders || currentCourse,
+                        sube: parsed.sube || currentBranch,
+                        sinav: parsed.sinav || currentExam,
+                        formati: currentExamFormat,
+                        questions: qList,
+                        students: normalizeStudents(parsed.students, qList, currentExamFormat)
+                    };
+                    return;
+                } catch (e) {}
             }
 
+            const defaultQ = normalizeQuestions([], currentExamFormat);
             examConfig = {
                 ders: currentCourse,
                 sube: currentBranch,
                 sinav: currentExam,
                 formati: currentExamFormat,
-                questions: [
-                    { no: 1, max: 10 }, { no: 2, max: 10 }, { no: 3, max: 15 },
-                    { no: 4, max: 15 }, { no: 5, max: 10 }, { no: 6, max: 10 },
-                    { no: 7, max: 15 }, { no: 8, max: 15 }
-                ],
+                questions: defaultQ,
                 students: [
-                    { no: "101", name: "Ali Yılmaz", scores: [0,0,0,0,0,0,0,0] },
-                    { no: "102", name: "Ayşe Kaya", scores: [0,0,0,0,0,0,0,0] },
-                    { no: "103", name: "Mehmet Demir", scores: [0,0,0,0,0,0,0,0] },
-                    { no: "104", name: "Zeynep Çelik", scores: [0,0,0,0,0,0,0,0] },
-                    { no: "105", name: "Burak Şahin", scores: [0,0,0,0,0,0,0,0] }
+                    { no: "101", name: "Ali Yılmaz", scores: Array(defaultQ.length).fill(0), durum: "Girdi", graded: false },
+                    { no: "102", name: "Ayşe Kaya", scores: Array(defaultQ.length).fill(0), durum: "Girdi", graded: false },
+                    { no: "103", name: "Mehmet Demir", scores: Array(defaultQ.length).fill(0), durum: "Girdi", graded: false },
+                    { no: "104", name: "Zeynep Çelik", scores: Array(defaultQ.length).fill(0), durum: "Girdi", graded: false },
+                    { no: "105", name: "Burak Şahin", scores: Array(defaultQ.length).fill(0), durum: "Girdi", graded: false }
                 ]
             };
             saveToStorage();
         }
 
-        let currentStudentIdx = 0;
-        let currentQuestionIdx = 0;
-        let inputBuffer = "";
-
         function saveToStorage() {
+            if (!examConfig || !examConfig.students) return;
             examConfig.ders = currentCourse;
             examConfig.sube = currentBranch;
+            examConfig.sinav = currentExam;
             examConfig.formati = currentExamFormat;
             localStorage.setItem(getStorageKey(), JSON.stringify(examConfig));
         }
 
-        function isStudentGraded(student) {
-            return (student.scores || []).some(sc => sc > 0);
+        // 0 puan alan öğrenci de "graded: true" olduğu için artık "Girmedi" ile karışmaz!
+        function isStudentCompleted(student) {
+            if (!student) return false;
+            return student.durum === "Girmedi" || student.graded === true || (student.scores || []).some(sc => sc > 0);
+        }
+
+        function toggleStudentAbsent() {
+            if (!examConfig.students || examConfig.students.length === 0) return;
+            clearTimeout(autoAdvanceTimer);
+            const student = examConfig.students[currentStudentIdx];
+            if (student.durum === "Girmedi") {
+                student.durum = "Girdi";
+                student.graded = (student.scores || []).some(v => v > 0);
+            } else {
+                student.durum = "Girmedi";
+                student.graded = true;
+                student.scores = student.scores.map(() => 0);
+                inputBuffer = "";
+            }
+            saveToStorage();
+            renderUI();
         }
 
         function renderUI() {
             if (!examConfig.students || examConfig.students.length === 0) return;
+            if (currentStudentIdx >= examConfig.students.length) currentStudentIdx = 0;
+            if (currentQuestionIdx >= examConfig.questions.length) currentQuestionIdx = 0;
+
             const student = examConfig.students[currentStudentIdx];
+            const isAbsent = student.durum === "Girmedi";
 
             const formatLabel = currentExamFormat === 'tek_puan' ? '🎯 Seçmeli (100)' : '📊 Soru Bazlı';
             document.getElementById("courseBadge").innerText = `${currentCourse} (${currentBranch}) | ${formatLabel} ▾`;
@@ -676,20 +1239,35 @@
             document.getElementById("studentName").innerText = student.name;
             document.getElementById("studentIndexLabel").innerText = `Öğrenci: ${currentStudentIdx + 1} / ${examConfig.students.length}`;
 
+            const card = document.getElementById("studentCard");
+            const statusBtn = document.getElementById("btnStatusToggle");
+            card.classList.toggle("absent", isAbsent);
+            statusBtn.classList.toggle("absent", isAbsent);
+            statusBtn.innerText = isAbsent ? "🚫 Girmedi" : "✅ Girdi";
+
+            // Tuş takımı aktiflik durumu (Girmedi ise rakam tuşlarını kilitle, GEÇ aktif kalsın)
+            document.querySelectorAll("#keypadGrid .key").forEach(k => {
+                if (!k.classList.contains("btn-enter")) {
+                    k.disabled = isAbsent;
+                }
+            });
+
             const qContainer = document.getElementById("questionsContainer");
+            const valEl = document.getElementById("activeQValue");
+            valEl.classList.remove("warn");
 
             if (currentExamFormat === "tek_puan") {
-                // 🔴 TEK PUANLI SİSTEM: SORU HAPLARI GİZLENİR, DOĞRUDAN 0-100 GİRİLİR
                 qContainer.style.display = "none";
                 document.getElementById("scoreLabelText").innerText = "Sınav Notu";
 
                 const scoreVal = student.scores[0] !== undefined ? student.scores[0] : 0;
-                document.getElementById("studentTotalScore").innerText = scoreVal;
-                document.getElementById("activeQTitle").innerText = "Sınav Notu (100 Üzerinden)";
-                document.getElementById("activeQValue").innerText = inputBuffer !== "" ? inputBuffer : scoreVal;
-
+                document.getElementById("studentTotalScore").innerText = isAbsent ? "G" : scoreVal;
+                document.getElementById("activeQTitle").innerText = isAbsent
+                    ? "Öğrenci Sınava GİRMEDİ Olarak İşaretli"
+                    : "Sınav Notu (0 - 100)";
+                document.getElementById("activeQKazanim").innerText = "";
+                valEl.innerText = isAbsent ? "GİRMEDİ" : (inputBuffer !== "" ? inputBuffer : (student.graded ? scoreVal : "-"));
             } else {
-                // 🔴 SORU BAZLI SİSTEM: SORU HAPLARI GÖSTERİLİR
                 qContainer.style.display = "flex";
                 qContainer.innerHTML = "";
                 document.getElementById("scoreLabelText").innerText = "Toplam Puan";
@@ -700,27 +1278,36 @@
                     pill.onclick = () => selectQuestion(idx);
                     pill.innerHTML = `
                         <div class="q-title">S${q.no}</div>
-                        <div class="q-val">${student.scores[idx] !== undefined ? student.scores[idx] : 0}</div>
+                        <div class="q-val">${isAbsent ? "-" : (student.scores[idx] !== undefined ? student.scores[idx] : 0)}</div>
                         <div class="q-max">/${q.max}p</div>
                     `;
                     qContainer.appendChild(pill);
                 });
 
+                const activePill = qContainer.children[currentQuestionIdx];
+                if (activePill && activePill.scrollIntoView) {
+                    activePill.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+                }
+
                 const total = student.scores.reduce((a, b) => a + b, 0);
-                document.getElementById("studentTotalScore").innerText = total;
+                document.getElementById("studentTotalScore").innerText = isAbsent ? "G" : total;
 
                 const activeQ = examConfig.questions[currentQuestionIdx];
-                document.getElementById("activeQTitle").innerText = `${activeQ.no}. Soru Puanı (Maks: ${activeQ.max}p)`;
-                document.getElementById("activeQValue").innerText = inputBuffer !== "" ? inputBuffer : student.scores[currentQuestionIdx];
+                document.getElementById("activeQTitle").innerText = isAbsent
+                    ? "Öğrenci Sınava GİRMEDİ Olarak İşaretli"
+                    : `${activeQ.no}. Soru Puanı (Maks: ${activeQ.max}p)`;
+                document.getElementById("activeQKazanim").innerText = isAbsent ? "" : (activeQ.kazanim || "");
+                valEl.innerText = isAbsent ? "GİRMEDİ" : (inputBuffer !== "" ? inputBuffer : (student.graded ? student.scores[currentQuestionIdx] : "-"));
             }
 
-            const totalGraded = examConfig.students.filter(s => isStudentGraded(s)).length;
-            const pct = Math.round((totalGraded / examConfig.students.length) * 100);
+            const totalDone = examConfig.students.filter(isStudentCompleted).length;
+            const pct = Math.round((totalDone / examConfig.students.length) * 100);
             document.getElementById("progressBar").style.width = pct + "%";
-            document.getElementById("percentCompleted").innerText = `%${pct} Tamamlandı (${totalGraded}/${examConfig.students.length})`;
+            document.getElementById("percentCompleted").innerText = `%${pct} Tamamlandı (${totalDone}/${examConfig.students.length})`;
         }
 
         function selectQuestion(idx) {
+            clearTimeout(autoAdvanceTimer);
             currentQuestionIdx = idx;
             inputBuffer = "";
             renderUI();
@@ -728,40 +1315,52 @@
 
         function pressNum(num) {
             const student = examConfig.students[currentStudentIdx];
+            if (!student || student.durum === "Girmedi") return;
+            clearTimeout(autoAdvanceTimer);
+
+            student.graded = true;
 
             if (currentExamFormat === "tek_puan") {
-                // TEK PUAN (0-100)
                 inputBuffer += num;
-                let val = parseInt(inputBuffer);
-                if (val > 100) { val = 100; inputBuffer = "100"; }
+                let val = parseInt(inputBuffer, 10);
+                if (val > 100) {
+                    val = 100;
+                    inputBuffer = "100";
+                }
                 student.scores[0] = val;
                 saveToStorage();
+                renderUI();
 
-                if (inputBuffer.length >= 3 || val === 100) {
-                    setTimeout(() => confirmAndNext(), 120);
-                } else {
-                    renderUI();
+                // 100 yazılabilmesi için "10" girildiğinde 3. rakam beklenir; 11..99 veya 100 ise hemen geçer
+                if (inputBuffer.length >= 3 || val === 100 || (inputBuffer.length === 2 && val > 10)) {
+                    autoAdvanceTimer = setTimeout(() => confirmAndNext(), 140);
                 }
             } else {
-                // SORU BAZLI (S1, S2...)
                 const maxScore = examConfig.questions[currentQuestionIdx].max;
                 inputBuffer += num;
-                let val = parseInt(inputBuffer);
-                if (val > maxScore) { val = maxScore; inputBuffer = String(val); }
+                let val = parseInt(inputBuffer, 10);
+                if (val > maxScore) {
+                    val = maxScore;
+                    inputBuffer = String(val);
+                    document.getElementById("activeQValue").classList.add("warn");
+                }
                 student.scores[currentQuestionIdx] = val;
                 saveToStorage();
+                renderUI();
 
-                if (inputBuffer.length >= 2 || val === maxScore || (maxScore < 10 && inputBuffer.length >= 1)) {
-                    setTimeout(() => confirmAndNext(), 120);
-                } else {
-                    renderUI();
+                const maxDigits = String(maxScore).length;
+                if (inputBuffer.length >= maxDigits || val === maxScore || (val > 0 && val * 10 > maxScore)) {
+                    autoAdvanceTimer = setTimeout(() => confirmAndNext(), 140);
                 }
             }
         }
 
         function clearScore() {
-            inputBuffer = "0";
+            clearTimeout(autoAdvanceTimer);
             const student = examConfig.students[currentStudentIdx];
+            if (!student || student.durum === "Girmedi") return;
+            inputBuffer = "";
+            student.graded = true; // 0 puan girildiğini bilinçli olarak işaretle
             if (currentExamFormat === "tek_puan") {
                 student.scores[0] = 0;
             } else {
@@ -769,20 +1368,30 @@
             }
             saveToStorage();
             renderUI();
-            inputBuffer = "";
         }
 
         function confirmAndNext() {
+            clearTimeout(autoAdvanceTimer);
             inputBuffer = "";
+            const student = examConfig.students[currentStudentIdx];
+            if (student && student.durum === "Girmedi") {
+                if (currentStudentIdx < examConfig.students.length - 1) {
+                    currentStudentIdx++;
+                    currentQuestionIdx = 0;
+                } else {
+                    showToast("🎉 Tüm sınıfın not girişi tamamlandı!");
+                }
+                renderUI();
+                return;
+            }
+
             if (currentExamFormat === "tek_puan") {
-                // Tek puanda doğrudan sıradaki öğrenciye geçer
                 if (currentStudentIdx < examConfig.students.length - 1) {
                     currentStudentIdx++;
                 } else {
-                    alert("🎉 Tebrikler! Tüm sınıfın not girişi tamamlandı.");
+                    showToast("🎉 Tüm sınıfın not girişi tamamlandı!");
                 }
             } else {
-                // Soru bazlıda sıradaki soruya, bitince sıradaki öğrenciye geçer
                 if (currentQuestionIdx < examConfig.questions.length - 1) {
                     currentQuestionIdx++;
                 } else {
@@ -790,7 +1399,7 @@
                         currentStudentIdx++;
                         currentQuestionIdx = 0;
                     } else {
-                        alert("🎉 Tebrikler! Tüm sınıfın not girişi tamamlandı.");
+                        showToast("🎉 Tüm sınıfın not girişi tamamlandı!");
                     }
                 }
             }
@@ -798,6 +1407,7 @@
         }
 
         function prevStudent() {
+            clearTimeout(autoAdvanceTimer);
             if (currentStudentIdx > 0) {
                 currentStudentIdx--;
                 currentQuestionIdx = 0;
@@ -807,6 +1417,7 @@
         }
 
         function nextStudent() {
+            clearTimeout(autoAdvanceTimer);
             if (currentStudentIdx < examConfig.students.length - 1) {
                 currentStudentIdx++;
                 currentQuestionIdx = 0;
@@ -816,12 +1427,12 @@
         }
 
         function handleQuickSearch(query) {
-            const q = query.trim().toLowerCase();
+            const q = normalizeTRLower(query);
             if (!q) return;
 
-            let foundIdx = examConfig.students.findIndex(s => s.no.toLowerCase() === q);
+            let foundIdx = examConfig.students.findIndex(s => normalizeTRLower(s.no) === q);
             if (foundIdx === -1) {
-                foundIdx = examConfig.students.findIndex(s => s.name.toLowerCase().includes(q) || s.no.includes(q));
+                foundIdx = examConfig.students.findIndex(s => normalizeTRLower(s.name).includes(q) || s.no.includes(q));
             }
 
             if (foundIdx !== -1) {
@@ -845,23 +1456,29 @@
         function renderStudentListModal(filterText) {
             const container = document.getElementById("modalStudentListContainer");
             container.innerHTML = "";
-            const q = filterText.trim().toLowerCase();
+            const q = normalizeTRLower(filterText);
 
             examConfig.students.forEach((st, idx) => {
-                if (q && !st.name.toLowerCase().includes(q) && !st.no.includes(q)) return;
+                if (q && !normalizeTRLower(st.name).includes(q) && !st.no.includes(q)) return;
 
-                const graded = isStudentGraded(st);
-                let badgeText = "⏳ Girilmedi";
+                const isAbsent = st.durum === "Girmedi";
+                const done = isStudentCompleted(st);
+                let badgeText = "⏳ Bekliyor";
+                let itemCls = "";
 
-                if (currentExamFormat === "tek_puan") {
-                    badgeText = graded ? `✔ ${st.scores[0]} Puan` : '⏳ Girilmedi';
-                } else {
-                    const total = (st.scores || []).reduce((a, b) => a + b, 0);
-                    badgeText = graded ? `✔ ${total} Puan` : '⏳ Girilmedi';
+                if (isAbsent) {
+                    badgeText = "🚫 Girmedi";
+                    itemCls = "absent";
+                } else if (done) {
+                    const total = currentExamFormat === "tek_puan"
+                        ? (st.scores[0] ?? 0)
+                        : (st.scores || []).reduce((a, b) => a + b, 0);
+                    badgeText = `✔ ${total} Puan`;
+                    itemCls = "graded";
                 }
 
                 const item = document.createElement("div");
-                item.className = `student-item ${graded ? 'graded' : ''}`;
+                item.className = `student-item ${itemCls}`;
                 item.onclick = () => {
                     currentStudentIdx = idx;
                     currentQuestionIdx = 0;
@@ -877,38 +1494,81 @@
                     </div>
                     <div class="st-badge">${badgeText}</div>
                 `;
-
                 container.appendChild(item);
             });
         }
 
-        // 🔴 BULUTA GÖNDERME KÖPRÜSÜ
-        async function syncDirectToCloud() {
-            const btn = document.querySelector(".btn-sync");
+        function openSyncModal() {
+            saveToStorage();
+            const subeler = Object.keys(allBranchesData);
+            const branchList = subeler.length > 0 ? subeler : [currentBranch];
+            document.getElementById("syncSummaryText").innerHTML =
+                `📚 <b>Ders:</b> ${currentCourse}<br>` +
+                `🏫 <b>Aktif Şube:</b> ${currentBranch} (Toplam ${branchList.length} şube)<br>` +
+                `🔒 <b>Kanal:</b> ${buildTopic("sync")}`;
+            document.getElementById("syncModal").style.display = "flex";
+        }
+
+        function closeSyncModal() {
+            document.getElementById("syncModal").style.display = "none";
+        }
+
+        // BOYUT SINIRSIZ + ÇOKLU ŞUBE BULUTA GÖNDERME KÖPRÜSÜ (PUT sync.json)
+        async function syncDirectToCloud(allBranches = true) {
+            closeSyncModal();
+            saveToStorage();
+
+            const btn = document.getElementById("btnSync");
             btn.innerText = "Aktarılıyor... ⏳";
             btn.disabled = true;
 
-            const cloudTopic = "arslanoglu_sync_" + currentActiveUser;
-            const bulutPaketi = {
-                topic: cloudTopic,
-                message: JSON.stringify(examConfig),
-                title: "Not Paketi"
+            const cloudTopic = buildTopic("sync");
+            const branchesPayload = {};
+            const knownBranches = new Set([currentBranch, ...Object.keys(allBranchesData)]);
+
+            if (allBranches) {
+                knownBranches.forEach(s => {
+                    const raw = localStorage.getItem(getStorageKey(currentCourse, s));
+                    if (raw) {
+                        try { branchesPayload[s] = JSON.parse(raw); } catch (e) {}
+                    }
+                });
+            }
+            branchesPayload[currentBranch] = examConfig;
+
+            const payload = {
+                type: allBranches && Object.keys(branchesPayload).length > 1 ? "multi_sync" : "single_sync",
+                version: 2,
+                sent_at: new Date().toISOString(),
+                ders: currentCourse,
+                sinav: currentExam,
+                formati: currentExamFormat,
+                sube: currentBranch,
+                questions: examConfig.questions,
+                students: examConfig.students,
+                branches: branchesPayload
             };
 
             try {
-                const response = await fetch("https://ntfy.sh", {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify(bulutPaketi)
+                const response = await fetch(`https://ntfy.sh/${cloudTopic}`, {
+                    method: "PUT",
+                    headers: {
+                        "Title": "Arslanoglu Not Paketi",
+                        "Filename": "sync.json"
+                    },
+                    body: JSON.stringify(payload)
                 });
 
-                if (response.ok) {
-                    alert(`🎉 BULUTA AKTARILDI!\n\n📚 Ders: ${currentCourse}\n🏫 Şube: ${currentBranch}\n🎯 Format: ${currentExamFormat === 'tek_puan' ? 'Tek Puanlı Seçmeli Sınav' : 'Soru Bazlı Sınav'}\n\nNotlar başarıyla buluta iletildi! Bilgisayarınızdan tek tıkla çekebilirsiniz.`);
-                } else {
-                    throw new Error("Sunucu yanıt vermedi");
-                }
-            } catch(e) {
-                alert("Bağlantı hatası! Lütfen internetinizi kontrol ediniz.");
+                if (!response.ok) throw new Error("Sunucu yanıt vermedi (" + response.status + ")");
+
+                const nowStr = new Date().toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" });
+                localStorage.setItem(`ars_last_sync_${currentActiveUser}`, nowStr);
+                updateLastSyncUI();
+
+                const sentNames = Object.keys(branchesPayload).join(", ");
+                alert(`🎉 BULUTA AKTARILDI!\n\n📚 Ders: ${currentCourse}\n🏫 Gönderilen Şube(ler): ${sentNames}\n🎯 Format: ${currentExamFormat === 'tek_puan' ? 'Tek Puanlı Seçmeli Sınav' : 'Soru Bazlı Sınav'}\n\nBilgisayarınızdan '☁️ Telefondaki Notları Buluttan Çek' butonuna basarak tüm verileri alabilirsiniz.`);
+            } catch (e) {
+                alert("Bağlantı hatası! Lütfen internet bağlantınızı kontrol ediniz.\n(" + (e.message || e) + ")");
             } finally {
                 btn.innerText = "☁️ Bulut";
                 btn.disabled = false;
