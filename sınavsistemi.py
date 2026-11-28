@@ -2517,13 +2517,13 @@ class OrtakSinavUygulamasi(QMainWindow):
         )
 
     # -----------------------------------------------------------------
-    # SAYFA 5: RAPORLAR VE CANLI ÖZET KARTLARI (EXCEL + RESMÎ PDF)
+    # SAYFA 5: RAPORLAR, CANLI KAZANIM ÖNİZLEME & TOPLU ÇIKTI
     # -----------------------------------------------------------------
     def _olustur_raporlar_sayfasi(self):
         w = QWidget()
         layout = QVBoxLayout(w)
         layout.setContentsMargins(0, 0, 0, 0)
-        layout.setSpacing(12)
+        layout.setSpacing(10)
 
         # 4 KPI Kartı
         kpi_row = QHBoxLayout()
@@ -2538,97 +2538,174 @@ class OrtakSinavUygulamasi(QMainWindow):
             k = QFrame()
             k.setStyleSheet("QFrame { background-color: #FCFBF8; border: 1px solid #DDD6C7; border-radius: 10px; }")
             kl = QVBoxLayout(k)
-            kl.setContentsMargins(14, 12, 14, 12)
+            kl.setContentsMargins(14, 10, 14, 10)
             l_t = QLabel(baslik)
             l_t.setStyleSheet("color: #686E7A; font-size: 10px; font-weight: 800; letter-spacing: 0.8px; border: none;")
             l_v = QLabel("—")
-            l_v.setStyleSheet(f"color: {renk}; font-size: 20px; font-weight: 900; border: none;")
+            l_v.setStyleSheet(f"color: {renk}; font-size: 19px; font-weight: 900; border: none;")
             kl.addWidget(l_t)
             kl.addWidget(l_v)
             kpi_row.addWidget(k)
             self.kpi_kartlar[anahtar] = l_v
         layout.addLayout(kpi_row)
 
+        # Canlı Kazanım / Şube Başarı Önizleme Kartı
+        onizleme_kart = QFrame()
+        onizleme_kart.setObjectName("cardRaporOnizleme")
+        onizleme_kart.setStyleSheet("QFrame#cardRaporOnizleme { background-color: #FCFBF8; border: 1px solid #DDD6C7; border-radius: 10px; }")
+        ok_lay = QVBoxLayout(onizleme_kart)
+        ok_lay.setContentsMargins(14, 12, 14, 12)
+        ok_lay.setSpacing(8)
+
+        ust_on = QHBoxLayout()
+        self.lbl_rapor_onizleme_baslik = QLabel("<b>📈 Canlı Kazanım & Şube Başarı Önizlemesi</b>")
+        self.lbl_rapor_onizleme_baslik.setStyleSheet("color: #74561D; font-size: 12.5px; background: transparent;")
+        ust_on.addWidget(self.lbl_rapor_onizleme_baslik)
+        ust_on.addStretch()
+
+        lbl_renk = QLabel("<span style='color:#2D6246; font-weight:700;'>● ≥%70 Başarılı</span>   <span style='color:#74561D; font-weight:700;'>● %50–69 Orta</span>   <span style='color:#8F3D3D; font-weight:700;'>● &lt;%50 Telafi Gerekli</span>")
+        lbl_renk.setStyleSheet("font-size: 10.5px; background: transparent;")
+        ust_on.addWidget(lbl_renk)
+        ok_lay.addLayout(ust_on)
+
+        self.tablo_rapor_onizleme = QTableWidget(0, 5)
+        self.tablo_rapor_onizleme.setHorizontalHeaderLabels(["Şube", "Soru / Kalem", "Puan", "Ölçülen MEB Kazanımı", "Başarı (%)"])
+        self.tablo_rapor_onizleme.horizontalHeader().setSectionResizeMode(0, QHeaderView.ResizeMode.Fixed)
+        self.tablo_rapor_onizleme.setColumnWidth(0, 90)
+        self.tablo_rapor_onizleme.horizontalHeader().setSectionResizeMode(1, QHeaderView.ResizeMode.Fixed)
+        self.tablo_rapor_onizleme.setColumnWidth(1, 95)
+        self.tablo_rapor_onizleme.horizontalHeader().setSectionResizeMode(2, QHeaderView.ResizeMode.Fixed)
+        self.tablo_rapor_onizleme.setColumnWidth(2, 65)
+        self.tablo_rapor_onizleme.horizontalHeader().setSectionResizeMode(3, QHeaderView.ResizeMode.Stretch)
+        self.tablo_rapor_onizleme.horizontalHeader().setSectionResizeMode(4, QHeaderView.ResizeMode.Fixed)
+        self.tablo_rapor_onizleme.setColumnWidth(4, 110)
+        self.tablo_rapor_onizleme.verticalHeader().setVisible(False)
+        self.tablo_rapor_onizleme.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
+        ok_lay.addWidget(self.tablo_rapor_onizleme)
+        layout.addWidget(onizleme_kart, 1)
+
+        # Çıktı Butonları Kartı
         kart = QFrame()
         kart.setObjectName("cardRapor")
         kart.setStyleSheet("QFrame#cardRapor { background-color: #FCFBF8; border: 1px solid #DDD6C7; border-radius: 10px; }")
         rk = QVBoxLayout(kart)
-        rk.setContentsMargins(20, 18, 20, 18)
-        rk.setSpacing(12)
+        rk.setContentsMargins(16, 14, 16, 14)
+        rk.setSpacing(10)
 
         aciklama = QLabel(
-            "<b>📦 Sınav Bazlı Resmî MEB Rapor & Excel Arşivi</b><br><br>"
-            "• Aktif sınavın <b>kendi kazanım tablosu</b> ve dahil şubeleriyle resmî imzalı PDF + Excel çıktıları üretilir.<br>"
-            "• Sınava girmeyen öğrenciler ortalamadan düşülür; her sınav masaüstünde ayrı klasöre kaydedilir."
+            "<b>📦 Resmî MEB PDF & İmzalı Excel Çıktı Merkezi:</b> "
+            "Her sınavın kendi kazanım tablosu, şube başarı analizleri ve Öğretmen/Okul Müdürü imza bloklarıyla masaüstüne ayrı klasörlerde kaydedilir."
         )
-        aciklama.setStyleSheet("color: #5C626E; font-size: 12.5px; line-height: 1.5;")
+        aciklama.setStyleSheet("color: #5C626E; font-size: 12px;")
         aciklama.setWordWrap(True)
         rk.addWidget(aciklama)
 
-        btn_kaydet = QPushButton("📦 Masaüstüne Klasör Aç ve Excel + Resmî PDF Raporları Kaydet")
-        btn_kaydet.setStyleSheet("background-color: #4E8568; color: #FCFBF8; font-weight: 800; font-size: 13.5px; padding: 14px; border-radius: 9px; border: none;")
-        btn_kaydet.clicked.connect(self.toplu_raporlari_masaustune_kaydet)
-        rk.addWidget(btn_kaydet)
+        btn_row = QHBoxLayout()
+        btn_row.setSpacing(10)
 
+        btn_kaydet = QPushButton("📦 Aktif Sınavın Raporlarını Kaydet (Excel + PDF)")
+        btn_kaydet.setStyleSheet("background-color: #4E8568; color: #FCFBF8; font-weight: 800; font-size: 13px; padding: 13px 16px; border-radius: 9px; border: none;")
+        btn_kaydet.clicked.connect(self.toplu_raporlari_masaustune_kaydet)
+        btn_row.addWidget(btn_kaydet, 2)
+
+        btn_tum_sinavlar = QPushButton("📚 Tüm Sınavları Tek Tıkla Raporla (Toplu Arşiv)")
+        btn_tum_sinavlar.setStyleSheet("background-color: #2F333B; color: #F4E6C3; font-weight: 800; font-size: 13px; padding: 13px 16px; border-radius: 9px; border: none;")
+        btn_tum_sinavlar.clicked.connect(self.tum_sinavlari_toplu_raporla)
+        btn_row.addWidget(btn_tum_sinavlar, 2)
+
+        rk.addLayout(btn_row)
         layout.addWidget(kart)
-        layout.addStretch()
         return w
 
     def rapor_ozetini_tazele(self):
         sinav = self.aktif_sinav()
+        self.tablo_rapor_onizleme.setRowCount(0)
         if not sinav:
             for v in self.kpi_kartlar.values():
                 v.setText("—")
+            self.lbl_rapor_onizleme_baslik.setText("<b>📈 Canlı Kazanım & Şube Başarı Önizlemesi</b>")
             return
+
         subeler = [s for s in sinav.get("subeler", []) if s in self.sinif_havuzu]
         formati = sinav.get("formati", "soru_bazli")
         notlar = sinav.get("notlar", {})
         toplam_ogr = 0
         giren = 0
         puan_toplam = 0
+        onizleme_satirlari = []
 
         for s in subeler:
             ogr_list = self.sinif_havuzu[s]
             toplam_ogr += len(ogr_list)
             s_not = notlar.get(s, {})
-            for o in ogr_list:
-                k = s_not.get(o["no"], {})
-                if not isinstance(k, dict) or k.get("durum", "Girdi") != "Girdi":
-                    continue
-                if formati == "soru_bazli":
+            sube_giren = 0
+            sube_puan_top = 0
+
+            if formati == "soru_bazli":
+                s_kaz = self.sinav_sube_kazanimlarini_al(sinav, s)
+                soru_top = [0] * len(s_kaz)
+                for o in ogr_list:
+                    k = s_not.get(o["no"], {})
+                    if not isinstance(k, dict) or k.get("durum", "Girdi") != "Girdi":
+                        continue
                     sc = k.get("scores", [])
                     if any(str(x).strip().isdigit() for x in sc):
-                        puan_toplam += sum(int(x) for x in sc if str(x).strip().isdigit())
+                        sube_giren += 1
                         giren += 1
-                else:
+                        for idx_s in range(len(s_kaz)):
+                            if idx_s < len(sc) and str(sc[idx_s]).strip().isdigit():
+                                iv = int(str(sc[idx_s]).strip())
+                                soru_top[idx_s] += iv
+                                puan_toplam += iv
+                for idx_s, kaz in enumerate(s_kaz):
+                    yuzde = (soru_top[idx_s] / (sube_giren * kaz["puan"]) * 100) if sube_giren > 0 and kaz["puan"] > 0 else 0.0
+                    onizleme_satirlari.append((s, f"Soru {kaz['soru_no']}", str(kaz["puan"]), str(kaz["kazanim"]), yuzde))
+            else:
+                for o in ogr_list:
+                    k = s_not.get(o["no"], {})
+                    if not isinstance(k, dict) or k.get("durum", "Girdi") != "Girdi":
+                        continue
                     t = str(k.get("tek_not", "")).strip()
                     if t.isdigit():
-                        puan_toplam += int(t)
+                        iv = int(t)
+                        sube_giren += 1
+                        sube_puan_top += iv
                         giren += 1
+                        puan_toplam += iv
+                s_ort = (sube_puan_top / sube_giren) if sube_giren > 0 else 0.0
+                onizleme_satirlari.append((s, "Genel Not", "100", f"Tek Puanlı Sınav ({sube_giren}/{len(ogr_list)} öğrenci girdi)", s_ort))
 
         ort = (puan_toplam / giren) if giren > 0 else 0.0
         self.kpi_kartlar["sube"].setText(str(len(subeler)))
         self.kpi_kartlar["giren"].setText(f"{giren} / {toplam_ogr}")
         self.kpi_kartlar["ort"].setText(f"{ort:.1f}")
         self.kpi_kartlar["format"].setText("Tek Puan" if formati == "tek_puan" else "Soru Bazlı")
+        self.lbl_rapor_onizleme_baslik.setText(f"<b>📈 Canlı Önizleme — {html_mod.escape(self.sinav_baslik(sinav))}</b>")
 
-    def toplu_raporlari_masaustune_kaydet(self):
-        sinav = self.aktif_sinav()
-        if not sinav:
-            QMessageBox.warning(self, "Uyarı", "Önce bir sınav oluşturmalısınız!")
-            return
+        self.tablo_rapor_onizleme.setRowCount(len(onizleme_satirlari))
+        kalin = QFont(); kalin.setBold(True)
+        for r, (sube_s, soru_s, puan_s, kaz_s, yuzde) in enumerate(onizleme_satirlari):
+            it0 = QTableWidgetItem(sube_s); it0.setTextAlignment(Qt.AlignmentFlag.AlignCenter); it0.setFont(kalin); it0.setForeground(QColor("#74561D"))
+            it1 = QTableWidgetItem(soru_s); it1.setTextAlignment(Qt.AlignmentFlag.AlignCenter); it1.setFont(kalin)
+            it2 = QTableWidgetItem(puan_s); it2.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
+            it3 = QTableWidgetItem(kaz_s)
+            it4 = QTableWidgetItem(f"%{yuzde:.1f}" if formati == "soru_bazli" else f"{yuzde:.1f}p")
+            it4.setTextAlignment(Qt.AlignmentFlag.AlignCenter); it4.setFont(kalin)
+            if yuzde >= 70:
+                it4.setBackground(QColor("#E5F0EA")); it4.setForeground(QColor("#2D6246"))
+            elif yuzde >= 50:
+                it4.setBackground(QColor("#F3EAD6")); it4.setForeground(QColor("#74561D"))
+            else:
+                it4.setBackground(QColor("#F5E6E6")); it4.setForeground(QColor("#8F3D3D"))
+            for c_i, it in enumerate([it0, it1, it2, it3, it4]):
+                self.tablo_rapor_onizleme.setItem(r, c_i, it)
+
+    def _tek_sinav_rapor_uret(self, sinav, hedef_klasor):
         subeler = [s for s in sinav.get("subeler", []) if s in self.sinif_havuzu]
         if not subeler:
-            QMessageBox.warning(self, "Uyarı", "Bu sınava dahil edilmiş şube bulunmuyor!")
-            return
+            return False
 
-        self.veritabanini_kaydet(force=True)
-        masaustu = os.path.expanduser("~/Desktop")
-        temiz_ad = re.sub(r'[^A-Za-z0-9ÇĞİÖŞÜçğıöşü_\- ]', '', self.sinav_baslik(sinav)).replace(" ", "_")
-        klasor_adi = f"Sinav_Raporlari_{temiz_ad}"
-        hedef_klasor = os.path.join(masaustu, klasor_adi)
         os.makedirs(hedef_klasor, exist_ok=True)
-
         formati = sinav.get("formati", "soru_bazli")
         notlar_map = sinav.get("notlar", {})
         okul_ad = self.kurum.get("okul") or "OKUL ADI BELİRTİLMEDİ"
@@ -2637,191 +2714,261 @@ class OrtakSinavUygulamasi(QMainWindow):
         ders_ad = sinav.get("ders", "Ders")
         sinav_ad = sinav.get("sinav_adi", "Sınav")
 
-        try:
-            excel_yolu = os.path.join(hedef_klasor, "Sinav_Analiz_Genel.xlsx")
-            wb = openpyxl.Workbook()
-            wb.remove(wb.active)
+        excel_yolu = os.path.join(hedef_klasor, "Sinav_Analiz_Genel.xlsx")
+        wb = openpyxl.Workbook()
+        wb.remove(wb.active)
 
-            header_fill = PatternFill(start_color="2F333B", end_color="2F333B", fill_type="solid")
-            header_font = XlsFont(name="Calibri", size=11, bold=True, color="F4E6C3")
-            title_font = XlsFont(name="Calibri", size=13, bold=True, color="2B2E35")
-            subtitle_font = XlsFont(name="Calibri", size=11, bold=True, color="5C626E")
-            center_align = Alignment(horizontal="center", vertical="center")
-            left_align = Alignment(horizontal="left", vertical="center")
-            thin_border = Border(
-                left=Side(style="thin", color="DDD6C7"), right=Side(style="thin", color="DDD6C7"),
-                top=Side(style="thin", color="DDD6C7"), bottom=Side(style="thin", color="DDD6C7")
-            )
+        header_fill = PatternFill(start_color="2F333B", end_color="2F333B", fill_type="solid")
+        header_font = XlsFont(name="Calibri", size=11, bold=True, color="F4E6C3")
+        title_font = XlsFont(name="Calibri", size=13, bold=True, color="2B2E35")
+        subtitle_font = XlsFont(name="Calibri", size=11, bold=True, color="5C626E")
+        center_align = Alignment(horizontal="center", vertical="center")
+        left_align = Alignment(horizontal="left", vertical="center")
+        thin_border = Border(
+            left=Side(style="thin", color="DDD6C7"), right=Side(style="thin", color="DDD6C7"),
+            top=Side(style="thin", color="DDD6C7"), bottom=Side(style="thin", color="DDD6C7")
+        )
+
+        if formati == "soru_bazli":
+            ws_k = wb.create_sheet(title="Kazanim_Listesi")
+            ws_k.append(["Şube", "Soru No", "Soru Puanı", "İlgili MEB Kazanımı"])
+            for h in ws_k[1]:
+                h.fill = header_fill; h.font = header_font; h.alignment = center_align
+            for s_adi in subeler:
+                for k in self.sinav_sube_kazanimlarini_al(sinav, s_adi):
+                    ws_k.append([s_adi, f"Soru {k['soru_no']}", k["puan"], k["kazanim"]])
+            for r_i in range(1, ws_k.max_row + 1):
+                for cell in ws_k[r_i]:
+                    cell.border = thin_border
+                    if r_i > 1:
+                        cell.alignment = left_align if cell.column == 4 else center_align
+            ws_k.column_dimensions["A"].width = 14
+            ws_k.column_dimensions["B"].width = 14
+            ws_k.column_dimensions["C"].width = 14
+            ws_k.column_dimensions["D"].width = 62
+
+        for sube_adi in subeler:
+            ogrenciler = self.sinif_havuzu[sube_adi]
+            s_not = notlar_map.get(sube_adi, {})
+            ws = wb.create_sheet(title=sube_adi[:30])
+            ws.cell(row=1, column=1, value=okul_ad.upper()).font = title_font
+            ws.cell(row=2, column=1, value=f"{ders_ad.upper()} — {sinav_ad.upper()}").font = subtitle_font
+            ws.cell(row=3, column=1, value=f"ŞUBE: {sube_adi} ({'TEK PUANLI' if formati == 'tek_puan' else 'SORU BAZLI'})").font = subtitle_font
 
             if formati == "soru_bazli":
-                ws_k = wb.create_sheet(title="Kazanim_Listesi")
-                ws_k.append(["Şube", "Soru No", "Soru Puanı", "İlgili MEB Kazanımı"])
-                for h in ws_k[1]:
-                    h.fill = header_fill; h.font = header_font; h.alignment = center_align
-                for s_adi in subeler:
-                    for k in self.sinav_sube_kazanimlarini_al(sinav, s_adi):
-                        ws_k.append([s_adi, f"Soru {k['soru_no']}", k["puan"], k["kazanim"]])
+                s_kaz = self.sinav_sube_kazanimlarini_al(sinav, sube_adi)
+                headers = ["Öğrenci No", "Adı Soyadı", "Durum"] + [f"S{k['soru_no']} ({k['puan']}p)" for k in s_kaz] + ["TOPLAM"]
+            else:
+                s_kaz = []
+                headers = ["Öğrenci No", "Adı Soyadı", "Durum", "SINAV NOTU (100)"]
 
-            for sube_adi in subeler:
-                ogrenciler = self.sinif_havuzu[sube_adi]
-                s_not = notlar_map.get(sube_adi, {})
-                ws = wb.create_sheet(title=sube_adi[:30])
-                ws.cell(row=1, column=1, value=okul_ad.upper()).font = title_font
-                ws.cell(row=2, column=1, value=f"{ders_ad.upper()} — {sinav_ad.upper()}").font = subtitle_font
-                ws.cell(row=3, column=1, value=f"ŞUBE: {sube_adi} ({'TEK PUANLI' if formati == 'tek_puan' else 'SORU BAZLI'})").font = subtitle_font
+            ws.append([])
+            ws.append(headers)
+            for h in ws[5]:
+                h.fill = header_fill; h.font = header_font; h.alignment = center_align
 
+            giren = 0
+            soru_toplamlari = [0] * len(s_kaz)
+            not_toplami = 0
+
+            for o in ogrenciler:
+                kayit = s_not.get(o["no"], {})
+                durum = kayit.get("durum", "Girdi") if isinstance(kayit, dict) else "Girdi"
+                row_vals = [o["no"], o["ad_soyad"], durum]
                 if formati == "soru_bazli":
-                    s_kaz = self.sinav_sube_kazanimlarini_al(sinav, sube_adi)
-                    headers = ["Öğrenci No", "Adı Soyadı", "Durum"] + [f"S{k['soru_no']} ({k['puan']}p)" for k in s_kaz] + ["TOPLAM"]
+                    scores = kayit.get("scores", []) if isinstance(kayit, dict) else []
+                    girildi = durum == "Girdi" and any(str(x).strip().isdigit() for x in scores)
+                    top = 0
+                    for idx_s in range(len(s_kaz)):
+                        val_s = str(scores[idx_s]).strip() if idx_s < len(scores) else ""
+                        if durum == "Girdi" and val_s.isdigit():
+                            iv = int(val_s)
+                            row_vals.append(iv)
+                            top += iv
+                            soru_toplamlari[idx_s] += iv
+                        else:
+                            row_vals.append("")
+                    if girildi:
+                        row_vals.append(top)
+                        not_toplami += top
+                        giren += 1
+                    else:
+                        row_vals.append("")
                 else:
-                    s_kaz = []
-                    headers = ["Öğrenci No", "Adı Soyadı", "Durum", "SINAV NOTU (100)"]
+                    t_val = str(kayit.get("tek_not", "")).strip() if isinstance(kayit, dict) else ""
+                    if durum == "Girdi" and t_val.isdigit():
+                        iv = int(t_val)
+                        row_vals.append(iv)
+                        not_toplami += iv
+                        giren += 1
+                    else:
+                        row_vals.append("")
+                ws.append(row_vals)
 
-                ws.append([])
-                ws.append(headers)
-                for h in ws[5]:
-                    h.fill = header_fill; h.font = header_font; h.alignment = center_align
+            if formati == "soru_bazli":
+                toplam_maks = sum(k["puan"] for k in s_kaz) or 100
+                yuzde_row = ["---", "BAŞARI YÜZDESİ (%)", ""]
+                yuzdeler_str = []
+                for idx_s, k in enumerate(s_kaz):
+                    y = (soru_toplamlari[idx_s] / (giren * k["puan"]) * 100) if giren > 0 and k["puan"] > 0 else 0.0
+                    ys = f"%{y:.1f}"
+                    yuzde_row.append(ys)
+                    yuzdeler_str.append(ys)
+                genel_y = (not_toplami / (giren * toplam_maks) * 100) if giren > 0 else 0.0
+                yuzde_row.append(f"%{genel_y:.1f}")
+                ws.append(yuzde_row)
+            else:
+                ort = (not_toplami / giren) if giren > 0 else 0.0
+                ws.append(["---", "SINIF ORTALAMASI", "", round(ort, 1)])
 
-                giren = 0
-                soru_toplamlari = [0] * len(s_kaz)
-                not_toplami = 0
+            for r_idx in range(5, ws.max_row + 1):
+                for cell in ws[r_idx]:
+                    cell.border = thin_border
+                    cell.alignment = left_align if cell.column == 2 else center_align
 
+            # Excel Alt İmza Blokları ve Otomatik Sütun Genişlikleri
+            imza_satir = ws.max_row + 3
+            ws.cell(row=imza_satir, column=2, value=ogrt_ad).font = XlsFont(name="Calibri", size=11, bold=True)
+            ws.cell(row=imza_satir + 1, column=2, value="Ders Öğretmeni").font = XlsFont(name="Calibri", size=10, italic=True)
+            ws.cell(row=imza_satir + 3, column=2, value="İmza").font = XlsFont(name="Calibri", size=10, color="686E7A")
+
+            sag_kol = max(len(headers), 4)
+            ws.cell(row=imza_satir, column=sag_kol, value=mudur_ad).font = XlsFont(name="Calibri", size=11, bold=True)
+            ws.cell(row=imza_satir + 1, column=sag_kol, value="Okul Müdürü").font = XlsFont(name="Calibri", size=10, italic=True)
+            ws.cell(row=imza_satir + 3, column=sag_kol, value="Uygundur / İmza").font = XlsFont(name="Calibri", size=10, color="686E7A")
+
+            ws.column_dimensions["A"].width = 14
+            ws.column_dimensions["B"].width = 28
+            ws.column_dimensions["C"].width = 12
+            for col_c in range(4, len(headers) + 1):
+                ws.column_dimensions[openpyxl.utils.get_column_letter(col_c)].width = 14
+
+            # Resmî PDF Çıktısı (HTML Escaped)
+            esc = html_mod.escape
+            pdf_yolu = os.path.join(hedef_klasor, f"{sube_adi}_Resmi_Analiz_Raporu.pdf")
+            if formati == "soru_bazli":
+                satir_html = ""
+                for idx_s, k in enumerate(s_kaz):
+                    satir_html += f"<tr><td><b>Soru {k['soru_no']}</b></td><td>{k['puan']}</td><td style='text-align:left;'>{esc(str(k['kazanim']))}</td><td><b>{yuzdeler_str[idx_s]}</b></td></tr>"
+                govde = f"""
+                    <h4>ORTAK YAZILI SINAV VE MADDE ANALİZ RAPORU</h4><hr>
+                    <table class="meta-table">
+                        <tr><td><b>Ders:</b> {esc(ders_ad)}</td><td><b>Şube:</b> {esc(sube_adi)}</td><td><b>Sınav:</b> {esc(sinav_ad)}</td></tr>
+                        <tr><td><b>Öğretmen:</b> {esc(ogrt_ad)}</td><td><b>Sınava Giren:</b> {giren} / {len(ogrenciler)}</td><td><b>Soru:</b> {len(s_kaz)}</td></tr>
+                    </table>
+                    <table class="data-table">
+                        <tr><th>Soru</th><th>Puan</th><th>Ölçülen MEB Kazanımı</th><th>Sınıf Başarısı (%)</th></tr>
+                        {satir_html}
+                    </table>
+                """
+            else:
+                ort_str = f"{(not_toplami / giren) if giren > 0 else 0.0:.1f}"
+                satir_html = ""
                 for o in ogrenciler:
                     kayit = s_not.get(o["no"], {})
                     durum = kayit.get("durum", "Girdi") if isinstance(kayit, dict) else "Girdi"
-                    row_vals = [o["no"], o["ad_soyad"], durum]
-                    if formati == "soru_bazli":
-                        scores = kayit.get("scores", []) if isinstance(kayit, dict) else []
-                        girildi = durum == "Girdi" and any(str(x).strip().isdigit() for x in scores)
-                        top = 0
-                        for idx_s in range(len(s_kaz)):
-                            val_s = str(scores[idx_s]).strip() if idx_s < len(scores) else ""
-                            if durum == "Girdi" and val_s.isdigit():
-                                iv = int(val_s)
-                                row_vals.append(iv)
-                                top += iv
-                                soru_toplamlari[idx_s] += iv
-                            else:
-                                row_vals.append("")
-                        if girildi:
-                            row_vals.append(top)
-                            not_toplami += top
-                            giren += 1
-                        else:
-                            row_vals.append("")
-                    else:
-                        t_val = str(kayit.get("tek_not", "")).strip() if isinstance(kayit, dict) else ""
-                        if durum == "Girdi" and t_val.isdigit():
-                            iv = int(t_val)
-                            row_vals.append(iv)
-                            not_toplami += iv
-                            giren += 1
-                        else:
-                            row_vals.append("")
-                    ws.append(row_vals)
-
-                if formati == "soru_bazli":
-                    toplam_maks = sum(k["puan"] for k in s_kaz) or 100
-                    yuzde_row = ["---", "BAŞARI YÜZDESİ (%)", ""]
-                    yuzdeler_str = []
-                    for idx_s, k in enumerate(s_kaz):
-                        y = (soru_toplamlari[idx_s] / (giren * k["puan"]) * 100) if giren > 0 and k["puan"] > 0 else 0.0
-                        ys = f"%{y:.1f}"
-                        yuzde_row.append(ys)
-                        yuzdeler_str.append(ys)
-                    genel_y = (not_toplami / (giren * toplam_maks) * 100) if giren > 0 else 0.0
-                    yuzde_row.append(f"%{genel_y:.1f}")
-                    ws.append(yuzde_row)
-                else:
-                    ort = (not_toplami / giren) if giren > 0 else 0.0
-                    ws.append(["---", "SINIF ORTALAMASI", "", round(ort, 1)])
-
-                for r_idx in range(5, ws.max_row + 1):
-                    for cell in ws[r_idx]:
-                        cell.border = thin_border
-                        cell.alignment = left_align if cell.column == 2 else center_align
-
-                ws.column_dimensions["A"].width = 14
-                ws.column_dimensions["B"].width = 28
-                ws.column_dimensions["C"].width = 12
-
-                # Resmî PDF Çıktısı (HTML Escaped)
-                esc = html_mod.escape
-                pdf_yolu = os.path.join(hedef_klasor, f"{sube_adi}_Resmi_Analiz_Raporu.pdf")
-                if formati == "soru_bazli":
-                    satir_html = ""
-                    for idx_s, k in enumerate(s_kaz):
-                        satir_html += f"<tr><td><b>Soru {k['soru_no']}</b></td><td>{k['puan']}</td><td style='text-align:left;'>{esc(str(k['kazanim']))}</td><td><b>{yuzdeler_str[idx_s]}</b></td></tr>"
-                    govde = f"""
-                        <h4>ORTAK YAZILI SINAV VE MADDE ANALİZ RAPORU</h4><hr>
-                        <table class="meta-table">
-                            <tr><td><b>Ders:</b> {esc(ders_ad)}</td><td><b>Şube:</b> {esc(sube_adi)}</td><td><b>Sınav:</b> {esc(sinav_ad)}</td></tr>
-                            <tr><td><b>Öğretmen:</b> {esc(ogrt_ad)}</td><td><b>Sınava Giren:</b> {giren} / {len(ogrenciler)}</td><td><b>Soru:</b> {len(s_kaz)}</td></tr>
-                        </table>
-                        <table class="data-table">
-                            <tr><th>Soru</th><th>Puan</th><th>Ölçülen MEB Kazanımı</th><th>Sınıf Başarısı (%)</th></tr>
-                            {satir_html}
-                        </table>
-                    """
-                else:
-                    ort_str = f"{(not_toplami / giren) if giren > 0 else 0.0:.1f}"
-                    satir_html = ""
-                    for o in ogrenciler:
-                        kayit = s_not.get(o["no"], {})
-                        durum = kayit.get("durum", "Girdi") if isinstance(kayit, dict) else "Girdi"
-                        t_val = str(kayit.get("tek_not", "")).strip() if isinstance(kayit, dict) else ""
-                        satir_html += f"<tr><td>{esc(o['no'])}</td><td style='text-align:left;'>{esc(o['ad_soyad'])}</td><td>{esc(durum)}</td><td><b>{esc(t_val) if durum == 'Girdi' else '-'}</b></td></tr>"
-                    govde = f"""
-                        <h4>SEÇMELİ DERS SINAV NOTU ÇİZELGESİ VE BAŞARI RAPORU</h4><hr>
-                        <table class="meta-table">
-                            <tr><td><b>Ders:</b> {esc(ders_ad)}</td><td><b>Şube:</b> {esc(sube_adi)}</td><td><b>Sınav:</b> {esc(sinav_ad)}</td></tr>
-                            <tr><td><b>Öğretmen:</b> {esc(ogrt_ad)}</td><td><b>Sınava Giren:</b> {giren} / {len(ogrenciler)}</td><td><b>Sınıf Ortalaması:</b> <b>{ort_str}</b></td></tr>
-                        </table>
-                        <table class="data-table">
-                            <tr><th width="15%">Okul No</th><th width="45%">Adı Soyadı</th><th width="20%">Durum</th><th width="20%">Sınav Notu</th></tr>
-                            {satir_html}
-                            <tr><td colspan="3"><b>SINIF ORTALAMASI</b></td><td><b>{ort_str}</b></td></tr>
-                        </table>
-                    """
-
-                html_doc = f"""
-                <html><head><style>
-                    body {{ font-family: Helvetica, Arial, sans-serif; font-size: 10.5pt; color: #2B2E35; }}
-                    h2, h3, h4 {{ text-align: center; margin: 3px; }}
-                    .meta-table {{ width: 100%; margin-top: 12px; border-collapse: collapse; }}
-                    .meta-table td {{ padding: 4px; font-size: 10pt; }}
-                    .data-table {{ width: 100%; margin-top: 14px; border-collapse: collapse; }}
-                    .data-table th, .data-table td {{ border: 1px solid #999; padding: 6px; text-align: center; font-size: 9.5pt; }}
-                    .data-table th {{ background-color: #ECE7DD; }}
-                    .imza-table {{ width: 100%; margin-top: 42px; text-align: center; }}
-                    .footer {{ text-align: center; font-size: 8.5pt; color: #777; margin-top: 28px; border-top: 1px dashed #ccc; padding-top: 5px; }}
-                </style></head><body>
-                    <h3>T.C. MİLLÎ EĞİTİM BAKANLIĞI</h3>
-                    <h2>{esc(okul_ad.upper())}</h2>
-                    {govde}
-                    <table class="imza-table">
-                        <tr>
-                            <td width="50%"><b>{esc(ogrt_ad)}</b><br>Ders Öğretmeni<br><br><br>İmza</td>
-                            <td width="50%"><b>{esc(mudur_ad)}</b><br>Okul Müdürü<br><br><br>Uygundur / Mühür - İmza</td>
-                        </tr>
+                    t_val = str(kayit.get("tek_not", "")).strip() if isinstance(kayit, dict) else ""
+                    satir_html += f"<tr><td>{esc(o['no'])}</td><td style='text-align:left;'>{esc(o['ad_soyad'])}</td><td>{esc(durum)}</td><td><b>{esc(t_val) if durum == 'Girdi' else '-'}</b></td></tr>"
+                govde = f"""
+                    <h4>SEÇMELİ DERS SINAV NOTU ÇİZELGESİ VE BAŞARI RAPORU</h4><hr>
+                    <table class="meta-table">
+                        <tr><td><b>Ders:</b> {esc(ders_ad)}</td><td><b>Şube:</b> {esc(sube_adi)}</td><td><b>Sınav:</b> {esc(sinav_ad)}</td></tr>
+                        <tr><td><b>Öğretmen:</b> {esc(ogrt_ad)}</td><td><b>Sınava Giren:</b> {giren} / {len(ogrenciler)}</td><td><b>Sınıf Ortalaması:</b> <b>{ort_str}</b></td></tr>
                     </table>
-                    <div class="footer">Bu rapor <b>ARSLANOĞLU GROUP</b> Eğitim Teknolojileri Sistemi ile hazırlanmıştır.</div>
-                </body></html>
+                    <table class="data-table">
+                        <tr><th width="15%">Okul No</th><th width="45%">Adı Soyadı</th><th width="20%">Durum</th><th width="20%">Sınav Notu</th></tr>
+                        {satir_html}
+                        <tr><td colspan="3"><b>SINIF ORTALAMASI</b></td><td><b>{ort_str}</b></td></tr>
+                    </table>
                 """
-                doc = QTextDocument()
-                doc.setHtml(html_doc)
-                pdf_writer = QPdfWriter(pdf_yolu)
-                pdf_writer.setPageSize(QPageSize(QPageSize.PageSizeId.A4))
-                doc.print(pdf_writer)
 
-            wb.save(excel_yolu)
-            QMessageBox.information(self, "Kayıt Başarılı 🎉", f"Tüm raporlar masaüstündeki şu klasöre kaydedildi:\n\n📁 <b>{klasor_adi}</b>")
+            html_doc = f"""
+            <html><head><style>
+                body {{ font-family: Helvetica, Arial, sans-serif; font-size: 10.5pt; color: #2B2E35; }}
+                h2, h3, h4 {{ text-align: center; margin: 3px; }}
+                .meta-table {{ width: 100%; margin-top: 12px; border-collapse: collapse; }}
+                .meta-table td {{ padding: 4px; font-size: 10pt; }}
+                .data-table {{ width: 100%; margin-top: 14px; border-collapse: collapse; }}
+                .data-table th, .data-table td {{ border: 1px solid #999; padding: 6px; text-align: center; font-size: 9.5pt; }}
+                .data-table th {{ background-color: #ECE7DD; }}
+                .imza-table {{ width: 100%; margin-top: 42px; text-align: center; }}
+                .footer {{ text-align: center; font-size: 8.5pt; color: #777; margin-top: 28px; border-top: 1px dashed #ccc; padding-top: 5px; }}
+            </style></head><body>
+                <h3>T.C. MİLLÎ EĞİTİM BAKANLIĞI</h3>
+                <h2>{esc(okul_ad.upper())}</h2>
+                {govde}
+                <table class="imza-table">
+                    <tr>
+                        <td width="50%"><b>{esc(ogrt_ad)}</b><br>Ders Öğretmeni<br><br><br>İmza</td>
+                        <td width="50%"><b>{esc(mudur_ad)}</b><br>Okul Müdürü<br><br><br>Uygundur / Mühür - İmza</td>
+                    </tr>
+                </table>
+                <div class="footer">Bu rapor <b>ARSLANOĞLU GROUP</b> Eğitim Teknolojileri Sistemi ile hazırlanmıştır.</div>
+            </body></html>
+            """
+            doc = QTextDocument()
+            doc.setHtml(html_doc)
+            pdf_writer = QPdfWriter(pdf_yolu)
+            pdf_writer.setPageSize(QPageSize(QPageSize.PageSizeId.A4))
+            doc.print(pdf_writer)
+
+        wb.save(excel_yolu)
+        return True
+
+    def toplu_raporlari_masaustune_kaydet(self):
+        sinav = self.aktif_sinav()
+        if not sinav:
+            QMessageBox.warning(self, "Uyarı", "Önce bir sınav oluşturmalısınız!")
+            return
+        self.veritabanini_kaydet(force=True)
+        masaustu = os.path.expanduser("~/Desktop")
+        temiz_ad = re.sub(r'[^A-Za-z0-9ÇĞİÖŞÜçğıöşü_\- ]', '', self.sinav_baslik(sinav)).replace(" ", "_")
+        klasor_adi = f"Sinav_Raporlari_{temiz_ad}"
+        hedef_klasor = os.path.join(masaustu, klasor_adi)
+
+        try:
+            ok = self._tek_sinav_rapor_uret(sinav, hedef_klasor)
+            if not ok:
+                QMessageBox.warning(self, "Uyarı", "Bu sınava dahil edilmiş şube bulunmuyor!")
+                return
+            QMessageBox.information(self, "Kayıt Başarılı 🎉", f"Aktif sınav raporları masaüstüne kaydedildi:\n\n📁 <b>{klasor_adi}</b>")
             if platform.system() == "Darwin":
                 subprocess.run(["open", hedef_klasor])
             elif platform.system() == "Windows":
                 os.startfile(hedef_klasor)
         except Exception as e:
             QMessageBox.critical(self, "Hata", f"Rapor kaydedilirken hata oluştu: {e}")
+
+    def tum_sinavlari_toplu_raporla(self):
+        if not self.sinavlar:
+            QMessageBox.warning(self, "Uyarı", "Raporlanacak hiç sınav bulunmuyor!")
+            return
+        self.veritabanini_kaydet(force=True)
+        masaustu = os.path.expanduser("~/Desktop")
+        ana_klasor_adi = f"Arslanoglu_Tum_Raporlar_{self.raw_kullanici}"
+        ana_klasor = os.path.join(masaustu, ana_klasor_adi)
+        os.makedirs(ana_klasor, exist_ok=True)
+
+        uretilen = 0
+        try:
+            for sid, s_obj in self.sinavlar.items():
+                temiz = re.sub(r'[^A-Za-z0-9ÇĞİÖŞÜçğıöşü_\- ]', '', self.sinav_baslik(s_obj)).replace(" ", "_")
+                alt_klasor = os.path.join(ana_klasor, f"{temiz}_{sid[-4:]}")
+                if self._tek_sinav_rapor_uret(s_obj, alt_klasor):
+                    uretilen += 1
+            if uretilen == 0:
+                QMessageBox.warning(self, "Uyarı", "Şube eklenmiş hiçbir sınav bulunamadı!")
+                return
+            QMessageBox.information(
+                self, "Toplu Arşiv Hazır 🎉",
+                f"Toplam <b>{uretilen}</b> sınavın Excel + Resmî PDF raporları ayrı alt klasörlerde oluşturuldu:\n\n📁 <b>{ana_klasor_adi}</b>"
+            )
+            if platform.system() == "Darwin":
+                subprocess.run(["open", ana_klasor])
+            elif platform.system() == "Windows":
+                os.startfile(ana_klasor)
+        except Exception as e:
+            QMessageBox.critical(self, "Hata", f"Toplu raporlama hatası: {e}")
 
     # -----------------------------------------------------------------
     # E-OKUL'DAN ŞUBE ÇEKME SİHİRBAZI (SINIF HAVUZUNA EKLER)
