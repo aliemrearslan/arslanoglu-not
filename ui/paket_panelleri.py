@@ -5,15 +5,16 @@ import subprocess
 
 from PyQt6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QLabel, QLineEdit, QPushButton,
-    QSpinBox, QTableWidget, QTableWidgetItem, QHeaderView, QMessageBox,
+    QSpinBox, QDoubleSpinBox, QTableWidget, QTableWidgetItem, QHeaderView, QMessageBox,
     QTabWidget, QDialog, QTextEdit, QSplitter, QListWidget, QListWidgetItem,
     QFrame, QCheckBox, QComboBox, QFileDialog, QInputDialog, QApplication
 )
-from PyQt6.QtCore import Qt
-from PyQt6.QtGui import QFont, QColor
+from PyQt6.QtCore import Qt, QMarginsF
+from PyQt6.QtGui import QFont, QColor, QTextDocument, QPageSize, QPageLayout
+from PyQt6.QtPrintSupport import QPrinter, QPrintPreviewWidget, QPrintDialog
 
 from core.ayarlar import (
-    gizli_ayarlari_yukle, gizli_ayarlari_kaydet, dosya_adi_temizle
+    gizli_ayarlari_yukle, gizli_ayarlari_kaydet, dosya_adi_temizle, normalize_tr_lower
 )
 from core.kelebek_motoru import (
     kelebek_dagit, kelebek_pdf_paketi_uret, VARSAYILAN_PERFORMANS_KRITERLERI
@@ -22,7 +23,11 @@ from core.meb_kazanim_bankasi import (
     MEB_KAZANIM_BANKASI, kazanim_ara, idare_ozet_gonder
 )
 from core.kitap_ve_ai import KitapKutuphanesi, gemini_cevap_ve_rubrik_uret
-from core.sinav_kagidi_pdf import sinav_hazirlik_paketi_uret
+from core.sinav_kagidi_pdf import (
+    sinav_hazirlik_paketi_uret, duzen_ayarlarini_al,
+    kitapcik_html_uret, cevap_anahtari_html_uret, rubrik_html_uret, mudur_onay_html_uret
+)
+from core.sinav_word_export import sinav_word_paketi_uret
 
 
 def _klasor_ac(yol):
@@ -104,13 +109,16 @@ def ac_ayarlar_penceresi(parent, raw_kullanici):
 
 
 # =====================================================================
-# 2. HAZIR MEB KAZANIM BANKASI SEÇİM PENCERESİ
+# 2. HAZIR TYMM 9-12 & MEB ÖĞRENME ÇIKTISI / KAZANIM BANKASI PENCERESİ
 # =====================================================================
-def ac_meb_kazanim_bankasi_penceresi(parent):
-    """Seçilen MEB kazanım metinlerinin listesini döndürür."""
+def ac_meb_kazanim_bankasi_penceresi(parent, tekli_secim=False, varsayilan_filtre=""):
+    """
+    Seçilen MEB / TYMM 9-12 öğrenme çıktısı / kazanım metinlerinin listesini döndürür.
+    tekli_secim=True olduğunda tek bir soru için hızlı seçim (çift tık destekli) açılır.
+    """
     d = QDialog(parent)
-    d.setWindowTitle("📚 Hazır MEB Kazanım Bankası")
-    d.setGeometry(140, 90, 820, 560)
+    d.setWindowTitle("📚 TYMM (9-12) & MEB Öğrenme Çıktısı / Kazanım Bankası")
+    d.setGeometry(130, 80, 880, 590)
     d.setStyleSheet("""
         QDialog { background-color: #F5F2EB; }
         QLabel { color: #2B2E35; }
@@ -120,21 +128,39 @@ def ac_meb_kazanim_bankasi_penceresi(parent):
     lay.setContentsMargins(16, 14, 16, 14)
     lay.setSpacing(10)
 
+    bilgi_lbl = QLabel(
+        "<b>🎯 TYMM 9–12 Din Kültürü ve Ahlak Bilgisi (2026)</b> ve diğer MEB derslerinin öğrenme çıktılarından "
+        + ("bu soru için 1 kazanım seçin (çift tıklayabilirsiniz):" if tekli_secim else "birden fazla kazanım seçip sınava ekleyebilirsiniz:")
+    )
+    bilgi_lbl.setWordWrap(True)
+    bilgi_lbl.setStyleSheet("background-color: #F3EAD6; color: #74561D; border: 1px solid #DCC89B; border-radius: 8px; padding: 8px 10px; font-size: 11.5px;")
+    lay.addWidget(bilgi_lbl)
+
     ust = QHBoxLayout()
     ust.addWidget(QLabel("<b>Ders / Sınıf:</b>"))
     cmb_ders = QComboBox()
     cmb_ders.addItem("Tümü")
     for k in MEB_KAZANIM_BANKASI.keys():
         cmb_ders.addItem(k)
-    ust.addWidget(cmb_ders, 2)
+    if varsayilan_filtre:
+        nf = normalize_tr_lower(varsayilan_filtre)
+        for i in range(1, cmb_ders.count()):
+            t = normalize_tr_lower(cmb_ders.itemText(i))
+            if nf in t or (("din" in nf or "dkab" in nf) and "din kültürü" in t):
+                cmb_ders.setCurrentIndex(i)
+                break
+    ust.addWidget(cmb_ders, 3)
 
     ed_ara = QLineEdit()
-    ed_ara.setPlaceholderText("🔍 Kazanım kodu veya konu ara (örn: üslü, denklem, DNA, özkütle)...")
+    ed_ara.setPlaceholderText("🔍 Kod veya konu ara (örn: DKAB.9, iman, ibadet, ahlak, kader, tasavvuf)...")
     ust.addWidget(ed_ara, 3)
     lay.addLayout(ust)
 
     lst = QListWidget()
-    lst.setSelectionMode(QListWidget.SelectionMode.MultiSelection)
+    lst.setSelectionMode(
+        QListWidget.SelectionMode.SingleSelection if tekli_secim else QListWidget.SelectionMode.MultiSelection
+    )
+    lst.setWordWrap(True)
     lst.setStyleSheet("""
         QListWidget { background-color: #FCFBF8; border: 1px solid #DDD6C7; border-radius: 8px; padding: 4px; font-size: 12px; }
         QListWidget::item { padding: 8px; border-bottom: 1px solid #ECE7DD; color: #2B2E35; }
@@ -154,20 +180,199 @@ def ac_meb_kazanim_bankasi_penceresi(parent):
     doldur()
 
     secilenler = []
-    btn_ekle = QPushButton("✅ Seçili Kazanımları Aktif Sınava Ekle")
+    btn_txt = "✅ Seçili Öğrenme Çıktısını Bu Soruya Ata" if tekli_secim else "✅ Seçili Kazanımları Aktif Sınava Ekle"
+    btn_ekle = QPushButton(btn_txt)
     btn_ekle.setStyleSheet("background-color: #4E8568; color: #FCFBF8; font-weight: 800; padding: 11px; border-radius: 8px; border: none;")
 
     def onayla():
         for it in lst.selectedItems():
             secilenler.append(it.data(Qt.ItemDataRole.UserRole))
         if not secilenler:
-            QMessageBox.warning(d, "Uyarı", "Listeden en az bir kazanım seçin (birden fazla tıklayabilirsiniz).")
+            QMessageBox.warning(d, "Uyarı", "Listeden en az bir öğrenme çıktısı / kazanım seçin.")
             return
         d.accept()
+
+    if tekli_secim:
+        lst.itemDoubleClicked.connect(lambda _: onayla())
 
     btn_ekle.clicked.connect(onayla)
     lay.addWidget(btn_ekle)
     return secilenler if d.exec() == QDialog.DialogCode.Accepted else []
+
+
+# =====================================================================
+# 2B. CANLI BASKI ÖN İZLEME & SAYFA DÜZENLEME PENCERESİ (A4 GERÇEK ÖN İZLEME)
+# =====================================================================
+class BaskiOnizlemePenceresi(QDialog):
+    def __init__(self, parent, kurum, sinav, sorular_detay, on_duzen_degisti=None, on_pdf_kaydet=None, on_word_kaydet=None):
+        super().__init__(parent)
+        self.kurum = kurum
+        self.sinav = sinav
+        self.sorular_detay = sorular_detay
+        self.on_duzen_degisti = on_duzen_degisti
+        self.on_pdf_kaydet = on_pdf_kaydet
+        self.on_word_kaydet = on_word_kaydet
+        self.duzen = duzen_ayarlarini_al(sinav.get("baski_duzeni"))
+        self.aktif_belge_idx = 0
+
+        self.setWindowTitle("👁️ Baskı Ön İzleme & Sayfa Düzenleme (Gerçek A4 Görünümü)")
+        self.setGeometry(80, 45, 1180, 790)
+        self.setStyleSheet("""
+            QDialog { background-color: #F5F2EB; }
+            QLabel { color: #2B2E35; }
+            QComboBox, QSpinBox, QDoubleSpinBox, QLineEdit {
+                background-color: #FCFBF8; color: #2B2E35;
+                border: 1.5px solid #DDD6C7; border-radius: 6px; padding: 4px 8px; font-weight: 700;
+            }
+        """)
+
+        lay = QVBoxLayout(self)
+        lay.setContentsMargins(12, 10, 12, 10)
+        lay.setSpacing(8)
+
+        # Üst Satır 1: Belge Seçimi + Yakınlaştırma + Doğrudan Çıktı Butonları
+        bar1 = QHBoxLayout()
+        bar1.setSpacing(8)
+        bar1.addWidget(QLabel("<b>📄 Önizlenen Belge:</b>"))
+        self.cmb_belge = QComboBox()
+        self.cmb_belge.addItems([
+            "1. Sınav Soru Kitapçığı",
+            "2. Cevap Anahtarı",
+            "3. Puanlama Ölçeği (Rubrik)",
+            "4. Müdür Onay ve Uygunluk Belgesi",
+        ])
+        self.cmb_belge.currentIndexChanged.connect(self._belge_degisti)
+        bar1.addWidget(self.cmb_belge)
+
+        btn_z_out = QPushButton("🔍−")
+        btn_z_in = QPushButton("🔍+")
+        btn_fit_p = QPushButton("📄 Sayfa")
+        btn_fit_w = QPushButton("↔️ Genişlik")
+        for b in (btn_z_out, btn_z_in, btn_fit_p, btn_fit_w):
+            b.setStyleSheet("background-color: #ECE7DD; color: #2B2E35; border: 1px solid #CFC6B5; font-weight: bold; padding: 6px 9px; border-radius: 6px;")
+            bar1.addWidget(b)
+
+        bar1.addStretch()
+
+        btn_yazdir = QPushButton("🖨️ Yazıcıdan Yazdır")
+        btn_yazdir.setStyleSheet("background-color: #2F333B; color: #F4E6C3; font-weight: 800; padding: 7px 12px; border-radius: 7px; border: none;")
+        btn_yazdir.clicked.connect(self._yazdir)
+        bar1.addWidget(btn_yazdir)
+
+        btn_word = QPushButton("📝 Düzenlenebilir Word (.docx)")
+        btn_word.setStyleSheet("background-color: #5278A3; color: #FCFBF8; font-weight: 800; padding: 7px 12px; border-radius: 7px; border: none;")
+        btn_word.clicked.connect(self._word_kaydet)
+        bar1.addWidget(btn_word)
+
+        btn_pdf = QPushButton("🖨️ 4'lü PDF Paketi Kaydet")
+        btn_pdf.setStyleSheet("background-color: #4E8568; color: #FCFBF8; font-weight: 800; padding: 7px 13px; border-radius: 7px; border: none;")
+        btn_pdf.clicked.connect(self._pdf_kaydet)
+        bar1.addWidget(btn_pdf)
+        lay.addLayout(bar1)
+
+        # Üst Satır 2: Canlı Sayfa Düzeni Ayarları (Anında ön izlemeyi yeniler)
+        ayar_kart = QFrame()
+        ayar_kart.setObjectName("onizlemeAyarKart")
+        ayar_kart.setStyleSheet("QFrame#onizlemeAyarKart { background-color: #FCFBF8; border: 1px solid #DDD6C7; border-radius: 8px; }")
+        bar2 = QHBoxLayout(ayar_kart)
+        bar2.setContentsMargins(10, 6, 10, 6)
+        bar2.setSpacing(10)
+
+        bar2.addWidget(QLabel("<b>Yazı (pt):</b>"))
+        self.sp_pt = QDoubleSpinBox()
+        self.sp_pt.setRange(8.0, 12.5)
+        self.sp_pt.setSingleStep(0.5)
+        self.sp_pt.setDecimals(1)
+        self.sp_pt.setValue(float(self.duzen["yazi_boyutu"]))
+        self.sp_pt.valueChanged.connect(self._ayar_degisti)
+        bar2.addWidget(self.sp_pt)
+
+        bar2.addWidget(QLabel("<b>Soru Aralığı:</b>"))
+        self.sp_soru_aralik = QSpinBox()
+        self.sp_soru_aralik.setRange(4, 24)
+        self.sp_soru_aralik.setValue(int(self.duzen["soru_araligi"]))
+        self.sp_soru_aralik.valueChanged.connect(self._ayar_degisti)
+        bar2.addWidget(self.sp_soru_aralik)
+
+        bar2.addWidget(QLabel("<b>Satır Yüksekliği:</b>"))
+        self.sp_satir_h = QSpinBox()
+        self.sp_satir_h.setRange(14, 30)
+        self.sp_satir_h.setValue(int(self.duzen["satir_yuksekligi"]))
+        self.sp_satir_h.valueChanged.connect(self._ayar_degisti)
+        bar2.addWidget(self.sp_satir_h)
+
+        bar2.addWidget(QLabel("<b>Süre:</b>"))
+        self.ed_sure = QLineEdit(str(self.duzen.get("sinav_suresi") or "40 Dakika"))
+        self.ed_sure.setFixedWidth(96)
+        self.ed_sure.textChanged.connect(self._ayar_degisti)
+        bar2.addWidget(self.ed_sure)
+
+        self.chk_kazanim = QCheckBox("Soruların üstünde soluk kazanım göster")
+        self.chk_kazanim.setChecked(bool(self.duzen["kazanim_goster"]))
+        self.chk_kazanim.setStyleSheet("font-weight: 700; color: #74561D;")
+        self.chk_kazanim.stateChanged.connect(self._ayar_degisti)
+        bar2.addWidget(self.chk_kazanim)
+        bar2.addStretch()
+        lay.addWidget(ayar_kart)
+
+        # Gerçek A4 Yazıcı & Ön İzleme Widget'ı
+        self.printer = QPrinter(QPrinter.PrinterMode.HighResolution)
+        self.printer.setPageSize(QPageSize(QPageSize.PageSizeId.A4))
+        self.printer.setPageMargins(QMarginsF(12, 12, 12, 12), QPageLayout.Unit.Millimeter)
+
+        self.preview = QPrintPreviewWidget(self.printer, self)
+        self.preview.paintRequested.connect(self._sayfayi_ciz)
+        self.preview.setZoomMode(QPrintPreviewWidget.ZoomMode.FitToWidth)
+        lay.addWidget(self.preview, 1)
+
+        btn_z_out.clicked.connect(lambda: self.preview.zoomOut(1.15))
+        btn_z_in.clicked.connect(lambda: self.preview.zoomIn(1.15))
+        btn_fit_p.clicked.connect(self.preview.fitInView)
+        btn_fit_w.clicked.connect(self.preview.fitToWidth)
+
+    def _aktif_html(self):
+        idx = self.aktif_belge_idx
+        if idx == 0:
+            return kitapcik_html_uret(self.kurum, self.sinav, self.sorular_detay, self.duzen)
+        if idx == 1:
+            return cevap_anahtari_html_uret(self.kurum, self.sinav, self.sorular_detay, self.duzen)
+        if idx == 2:
+            return rubrik_html_uret(self.kurum, self.sinav, self.sorular_detay, self.duzen)
+        return mudur_onay_html_uret(self.kurum, self.sinav, self.sorular_detay, self.duzen)
+
+    def _sayfayi_ciz(self, printer):
+        doc = QTextDocument()
+        doc.setHtml(self._aktif_html())
+        doc.print(printer)
+
+    def _belge_degisti(self, idx):
+        self.aktif_belge_idx = idx
+        self.preview.updatePreview()
+
+    def _ayar_degisti(self):
+        self.duzen = {
+            "yazi_boyutu": round(self.sp_pt.value(), 1),
+            "soru_araligi": self.sp_soru_aralik.value(),
+            "satir_yuksekligi": self.sp_satir_h.value(),
+            "kazanim_goster": self.chk_kazanim.isChecked(),
+            "sinav_suresi": self.ed_sure.text().strip() or "40 Dakika",
+        }
+        if self.on_duzen_degisti:
+            self.on_duzen_degisti(self.duzen)
+        self.preview.updatePreview()
+
+    def _yazdir(self):
+        dlg = QPrintDialog(self.printer, self)
+        if dlg.exec() == QDialog.DialogCode.Accepted:
+            self._sayfayi_ciz(self.printer)
+
+    def _pdf_kaydet(self):
+        if self.on_pdf_kaydet:
+            self.on_pdf_kaydet()
+
+    def _word_kaydet(self):
+        if self.on_word_kaydet:
+            self.on_word_kaydet()
 
 
 # =====================================================================
@@ -542,87 +747,156 @@ class SinavKagidiVeAIStudyoPaneli(QWidget):
             self.kutuphane.kitap_sil(kid)
             self.tazele()
 
-    # --- SORU KÂĞIDI, AI CEVAP ANAHTARI & 4'LÜ MÜDÜR ONAY STÜDYOSU ---
+    # --- SORU KÂĞIDI, AI CEVAP ANAHTARI, BASKI ÖN İZLEME & 4'LÜ MÜDÜR ONAY STÜDYOSU ---
     def _olustur_studyo_sekmesi(self):
         w = QWidget()
         lay = QVBoxLayout(w)
-        lay.setContentsMargins(14, 14, 14, 14)
-        lay.setSpacing(10)
+        lay.setContentsMargins(14, 12, 14, 12)
+        lay.setSpacing(8)
 
-        ust_bar = QHBoxLayout()
-        ust_bar.setSpacing(8)
-        ust_bar.addWidget(QLabel("<b>📚 Ders Kitabı:</b>"))
+        # Üst Araç Çubuğu — Satır 1: Ders Kitabı + Gemini AI + API Ayarları
+        ust_bar1 = QHBoxLayout()
+        ust_bar1.setSpacing(8)
+        ust_bar1.addWidget(QLabel("<b>📚 Ders Kitabı:</b>"))
         self.cmb_kaynak_kitap = QComboBox()
-        self.cmb_kaynak_kitap.setMinimumWidth(170)
-        ust_bar.addWidget(self.cmb_kaynak_kitap)
+        self.cmb_kaynak_kitap.setMinimumWidth(190)
+        ust_bar1.addWidget(self.cmb_kaynak_kitap)
 
         btn_ai = QPushButton("🤖 Gemini AI Cevap && Rubrik Üret")
-        btn_ai.setStyleSheet("background-color: #7A6B99; color: #FCFBF8; font-weight: 800; padding: 8px 13px; border-radius: 8px; border: none;")
+        btn_ai.setStyleSheet("background-color: #7A6B99; color: #FCFBF8; font-weight: 800; padding: 7px 13px; border-radius: 8px; border: none;")
         btn_ai.clicked.connect(self.ai_cevap_anahtari_uret)
-        ust_bar.addWidget(btn_ai)
+        ust_bar1.addWidget(btn_ai)
 
         btn_ayar = QPushButton("⚙️ API Ayarları")
-        btn_ayar.setStyleSheet("background-color: #F3EAD6; color: #74561D; border: 1px solid #DCC89B; font-weight: bold; padding: 8px 11px; border-radius: 8px;")
+        btn_ayar.setStyleSheet("background-color: #F3EAD6; color: #74561D; border: 1px solid #DCC89B; font-weight: bold; padding: 7px 11px; border-radius: 8px;")
         btn_ayar.clicked.connect(lambda: ac_ayarlar_penceresi(self, self.ana.raw_kullanici))
-        ust_bar.addWidget(btn_ayar)
+        ust_bar1.addWidget(btn_ayar)
+        ust_bar1.addStretch()
+        lay.addLayout(ust_bar1)
 
-        ust_bar.addStretch()
+        # Üst Araç Çubuğu — Satır 2: Baskı Ön İzleme + Düzenlenebilir Word (.docx) + 4'lü PDF Paketi
+        ust_bar2 = QHBoxLayout()
+        ust_bar2.setSpacing(8)
 
-        btn_paket = QPushButton("🖨️ 4'lü Baskı && Müdür Onay Paketi")
-        btn_paket.setStyleSheet("background-color: #4E8568; color: #FCFBF8; font-weight: 800; padding: 9px 15px; border-radius: 8px; border: none;")
+        btn_onizle = QPushButton("👁️ Baskı Ön İzleme && Düzenle")
+        btn_onizle.setStyleSheet("background-color: #2F333B; color: #F4E6C3; font-weight: 800; padding: 8px 14px; border-radius: 8px; border: none;")
+        btn_onizle.clicked.connect(self.baski_onizleme_ac)
+        ust_bar2.addWidget(btn_onizle)
+
+        btn_word = QPushButton("📝 Düzenlenebilir Word (.docx) Kaydet")
+        btn_word.setStyleSheet("background-color: #5278A3; color: #FCFBF8; font-weight: 800; padding: 8px 14px; border-radius: 8px; border: none;")
+        btn_word.clicked.connect(self.word_paketi_uret)
+        ust_bar2.addWidget(btn_word)
+
+        btn_paket = QPushButton("🖨️ 4'lü PDF && Müdür Onay Paketi")
+        btn_paket.setStyleSheet("background-color: #4E8568; color: #FCFBF8; font-weight: 800; padding: 8px 14px; border-radius: 8px; border: none;")
         btn_paket.clicked.connect(self.dortlu_baski_paketi_uret)
-        ust_bar.addWidget(btn_paket)
-        lay.addLayout(ust_bar)
+        ust_bar2.addWidget(btn_paket)
+
+        ust_bar2.addStretch()
+        self.lbl_toplam_puan = QLabel("<b>Toplam: 100 Puan</b>")
+        self.lbl_toplam_puan.setStyleSheet("background-color: #E5F0EA; color: #2D6246; border: 1px solid #B9D4C5; border-radius: 7px; padding: 5px 10px; font-size: 11.5px;")
+        ust_bar2.addWidget(self.lbl_toplam_puan)
+        lay.addLayout(ust_bar2)
 
         splitter = QSplitter(Qt.Orientation.Horizontal)
 
-        # Sol: Sınav Soruları Listesi
+        # Sol Panel: Sınav Soruları Listesi + Soru Ekle / Sil
+        sol_panel = QWidget()
+        sol_lay = QVBoxLayout(sol_panel)
+        sol_lay.setContentsMargins(0, 0, 4, 0)
+        sol_lay.setSpacing(6)
+
+        sol_btn_row = QHBoxLayout()
+        sol_btn_row.setSpacing(6)
+        btn_soru_ekle = QPushButton("➕ Soru Ekle")
+        btn_soru_ekle.setStyleSheet("background-color: #E5F0EA; color: #2D6246; border: 1px solid #B9D4C5; font-weight: 800; padding: 6px 8px; border-radius: 7px; font-size: 11.5px;")
+        btn_soru_ekle.clicked.connect(self._soru_ekle)
+        sol_btn_row.addWidget(btn_soru_ekle)
+
+        btn_soru_sil = QPushButton("🗑️ Sil")
+        btn_soru_sil.setStyleSheet("background-color: #F5E6E6; color: #8F3D3D; border: 1px solid #DFBABA; font-weight: 800; padding: 6px 8px; border-radius: 7px; font-size: 11.5px;")
+        btn_soru_sil.clicked.connect(self._soru_sil)
+        sol_btn_row.addWidget(btn_soru_sil)
+        sol_lay.addLayout(sol_btn_row)
+
         self.lst_sorular = QListWidget()
         self.lst_sorular.setStyleSheet("""
-            QListWidget { background-color: #F5F2EB; border: 1px solid #DDD6C7; border-radius: 8px; padding: 4px; font-weight: 700; }
-            QListWidget::item { padding: 9px; border-radius: 6px; margin-bottom: 3px; color: #2B2E35; }
+            QListWidget { background-color: #F5F2EB; border: 1px solid #DDD6C7; border-radius: 8px; padding: 4px; font-weight: 700; font-size: 11.5px; }
+            QListWidget::item { padding: 8px; border-radius: 6px; margin-bottom: 3px; color: #2B2E35; }
             QListWidget::item:selected { background-color: #2F333B; color: #F4E6C3; }
         """)
         self.lst_sorular.currentRowChanged.connect(self._soru_secildi)
-        splitter.addWidget(self.lst_sorular)
+        sol_lay.addWidget(self.lst_sorular)
+        splitter.addWidget(sol_panel)
 
-        # Sağ: Seçili Sorunun Editörü (Metin + Boş Satır + Cevap Anahtarı + Rubrik)
+        # Sağ: Seçili Sorunun Editörü (Kazanım Seçici + Puan + Metin + Cevap + Rubrik)
         sag = QFrame()
         sag.setObjectName("studyoSagKart")
         sag.setStyleSheet("""
             QFrame#studyoSagKart { background-color: #F5F2EB; border: 1px solid #DDD6C7; border-radius: 10px; }
-            QFrame#studyoSagKart QTextEdit, QFrame#studyoSagKart QLineEdit, QFrame#studyoSagKart QSpinBox { background-color: #FCFBF8; color: #2B2E35; border: 1.5px solid #DDD6C7; border-radius: 7px; padding: 7px; font-size: 12.5px; }
+            QFrame#studyoSagKart QTextEdit, QFrame#studyoSagKart QLineEdit, QFrame#studyoSagKart QSpinBox { background-color: #FCFBF8; color: #2B2E35; border: 1.5px solid #DDD6C7; border-radius: 7px; padding: 6px; font-size: 12px; }
         """)
         sl = QVBoxLayout(sag)
-        sl.setContentsMargins(14, 12, 14, 12)
-        sl.setSpacing(7)
+        sl.setContentsMargins(14, 10, 14, 10)
+        sl.setSpacing(6)
 
         ust_s = QHBoxLayout()
+        ust_s.setSpacing(8)
         self.lbl_aktif_soru = QLabel("<b>Soru Editörü</b>")
         self.lbl_aktif_soru.setStyleSheet("color: #74561D; font-size: 13px; border: none; background: transparent;")
         ust_s.addWidget(self.lbl_aktif_soru)
         ust_s.addStretch()
 
-        lbl_sat = QLabel("<b>Cevap Boşluğu (Satır):</b>")
+        lbl_puan = QLabel("<b>Puan:</b>")
+        lbl_puan.setStyleSheet("border: none; background: transparent;")
+        ust_s.addWidget(lbl_puan)
+        self.sp_soru_puan = QSpinBox()
+        self.sp_soru_puan.setRange(1, 100)
+        self.sp_soru_puan.setValue(10)
+        self.sp_soru_puan.setFixedWidth(64)
+        self.sp_soru_puan.valueChanged.connect(self._soru_icerigi_degisti)
+        ust_s.addWidget(self.sp_soru_puan)
+
+        lbl_sat = QLabel("<b>Cevap Satırı:</b>")
         lbl_sat.setStyleSheet("border: none; background: transparent;")
         ust_s.addWidget(lbl_sat)
         self.sp_cevap_satir = QSpinBox()
-        self.sp_cevap_satir.setRange(2, 14)
+        self.sp_cevap_satir.setRange(1, 14)
         self.sp_cevap_satir.setValue(5)
+        self.sp_cevap_satir.setFixedWidth(58)
         self.sp_cevap_satir.valueChanged.connect(self._soru_icerigi_degisti)
         ust_s.addWidget(self.sp_cevap_satir)
 
-        btn_gorsel = QPushButton("🖼️ Soru Görseli Ekle")
+        btn_gorsel = QPushButton("🖼️ Görsel Ekle")
         btn_gorsel.setStyleSheet("background-color: #E6EEF6; color: #34577D; border: 1px solid #BFD2E6; font-weight: bold; padding: 6px 10px; border-radius: 7px;")
         btn_gorsel.clicked.connect(self._soru_gorsel_sec)
         ust_s.addWidget(btn_gorsel)
         sl.addLayout(ust_s)
 
+        # HER SORU İÇİN ÖĞRENME ÇIKTISI / KAZANIM SEÇİCİ (TYMM 9-12 & MEB)
+        l_kaz = QLabel("<b>🎯 Öğrenme Çıktısı / Kazanım</b> <span style='color:#7E838F; font-size:11px;'>(Yazılı kâğıdında sorunun üstünde soluk renkte görünür)</span>:")
+        l_kaz.setStyleSheet("border: none; background: transparent;")
+        sl.addWidget(l_kaz)
+
+        kaz_row = QHBoxLayout()
+        kaz_row.setSpacing(6)
+        self.ed_soru_kazanim = QLineEdit()
+        self.ed_soru_kazanim.setPlaceholderText("TYMM 9–12 / MEB öğrenme çıktısını seçin veya yazın (örn: DKAB.9.1.1...)")
+        self.ed_soru_kazanim.textChanged.connect(self._soru_icerigi_degisti)
+        kaz_row.addWidget(self.ed_soru_kazanim, 1)
+
+        btn_kaz_sec = QPushButton("📚 TYMM 9–12 / MEB Seç")
+        btn_kaz_sec.setStyleSheet("background-color: #F3EAD6; color: #74561D; border: 1.5px solid #DCC89B; font-weight: 800; padding: 6px 12px; border-radius: 7px;")
+        btn_kaz_sec.clicked.connect(self._soru_kazanim_sec)
+        kaz_row.addWidget(btn_kaz_sec)
+        sl.addLayout(kaz_row)
+
         l1 = QLabel("<b>1. Soru Metni (Soru Kitapçığına Basılır):</b>")
         l1.setStyleSheet("border: none; background: transparent;")
         sl.addWidget(l1)
         self.txt_soru_metni = QTextEdit()
-        self.txt_soru_metni.setMaximumHeight(110)
+        self.txt_soru_metni.setMaximumHeight(95)
         self.txt_soru_metni.setPlaceholderText("Soruyu buraya yazın...")
         self.txt_soru_metni.textChanged.connect(self._soru_icerigi_degisti)
         sl.addWidget(self.txt_soru_metni)
@@ -631,7 +905,7 @@ class SinavKagidiVeAIStudyoPaneli(QWidget):
         l2.setStyleSheet("border: none; background: transparent;")
         sl.addWidget(l2)
         self.txt_cevap_metni = QTextEdit()
-        self.txt_cevap_metni.setMaximumHeight(110)
+        self.txt_cevap_metni.setMaximumHeight(95)
         self.txt_cevap_metni.setPlaceholderText("Adım adım çözüm / beklenen cevap...")
         self.txt_cevap_metni.textChanged.connect(self._soru_icerigi_degisti)
         sl.addWidget(self.txt_cevap_metni)
@@ -640,14 +914,14 @@ class SinavKagidiVeAIStudyoPaneli(QWidget):
         l3.setStyleSheet("border: none; background: transparent;")
         sl.addWidget(l3)
         self.txt_rubrik_metni = QTextEdit()
-        self.txt_rubrik_metni.setMaximumHeight(95)
-        self.txt_rubrik_metni.setPlaceholderText("Örnek:\nFormülü doğru yazma | 5\nİşlemi doğru tamamlama | 5")
+        self.txt_rubrik_metni.setMaximumHeight(85)
+        self.txt_rubrik_metni.setPlaceholderText("Örnek:\nKavramı doğru açıklama | 5\nÖrnekle destekleme | 5")
         self.txt_rubrik_metni.textChanged.connect(self._soru_icerigi_degisti)
         sl.addWidget(self.txt_rubrik_metni)
 
         splitter.addWidget(sag)
-        splitter.setSizes([250, 720])
-        lay.addWidget(splitter)
+        splitter.setSizes([255, 735])
+        lay.addWidget(splitter, 1)
         return w
 
     def _soru_detaylarini_senkronla(self, sinav):
@@ -656,19 +930,52 @@ class SinavKagidiVeAIStudyoPaneli(QWidget):
         yeni = []
         for idx, k in enumerate(kazanimlar):
             eski = detay[idx] if idx < len(detay) else {}
+            kaz_metin = k.get("kazanim") or eski.get("kazanim") or f"Kazanım {idx + 1}"
+            puan_val = int(k.get("puan", eski.get("puan", 10)) or 10)
             yeni.append({
-                "soru_no": k.get("soru_no", idx + 1),
-                "puan": k.get("puan", 10),
-                "kazanim": k.get("kazanim", f"Kazanım {idx + 1}"),
+                "soru_no": idx + 1,
+                "puan": puan_val,
+                "kazanim": kaz_metin,
                 "metin": eski.get("metin", ""),
                 "cevap_satir": eski.get("cevap_satir", 5),
                 "gorsel_yolu": eski.get("gorsel_yolu", ""),
                 "cevap": eski.get("cevap", ""),
                 "kitap_referans": eski.get("kitap_referans", ""),
-                "rubrik": eski.get("rubrik") or [{"kriter": "Tam ve doğru çözüm", "puan": k.get("puan", 10)}],
+                "rubrik": eski.get("rubrik") or [{"kriter": "Tam ve doğru çözüm", "puan": puan_val}],
             })
         sinav["soru_detaylari"] = yeni
         return yeni
+
+    def _sinav_kazanimlarini_guncelle(self, sinav, detay):
+        """Stüdyoda yapılan kazanım/puan/soru sayısı değişikliklerini sınav kazanım tablosuna yansıtır."""
+        yeni_kaz = [
+            {"soru_no": idx + 1, "puan": int(s.get("puan", 10) or 10), "kazanim": s.get("kazanim", f"Kazanım {idx + 1}")}
+            for idx, s in enumerate(detay)
+        ]
+        sinav["genel_kazanimlar"] = [dict(k) for k in yeni_kaz]
+        sube_map = sinav.get("sube_kazanimlari", {})
+        for sb in list(sube_map.keys()):
+            sube_map[sb] = [dict(k) for k in yeni_kaz]
+        self._toplam_puan_etiketini_guncelle(detay)
+
+    def _toplam_puan_etiketini_guncelle(self, detay):
+        top = sum(int(s.get("puan", 0) or 0) for s in detay)
+        if top == 100:
+            self.lbl_toplam_puan.setText(f"<b>Toplam: {top} Puan ✅</b>")
+            self.lbl_toplam_puan.setStyleSheet("background-color: #E5F0EA; color: #2D6246; border: 1px solid #B9D4C5; border-radius: 7px; padding: 5px 10px; font-size: 11.5px;")
+        else:
+            self.lbl_toplam_puan.setText(f"<b>Toplam: {top} Puan ⚠️</b>")
+            self.lbl_toplam_puan.setStyleSheet("background-color: #F5E6E6; color: #8F3D3D; border: 1px solid #DFBABA; border-radius: 7px; padding: 5px 10px; font-size: 11.5px;")
+
+    def _soru_liste_satirini_yenile(self, row, s):
+        it = self.lst_sorular.item(row)
+        if not it:
+            return
+        durum_ikon = "✅" if (s.get("metin") and s.get("cevap")) else ("📝" if s.get("metin") else "⏳")
+        kaz = (s.get("kazanim") or "").strip()
+        kisa_kaz = (kaz.split(" ")[0] if "." in kaz.split(" ")[0] else kaz[:18]) if kaz else ""
+        ek = f" · {kisa_kaz}" if kisa_kaz and not kisa_kaz.startswith("Kazanım") else ""
+        it.setText(f"{durum_ikon} Soru {s['soru_no']} ({s['puan']}p){ek}")
 
     def _soru_secildi(self, row):
         sinav = self.ana.aktif_sinav()
@@ -681,8 +988,10 @@ class SinavKagidiVeAIStudyoPaneli(QWidget):
         self._is_loading = True
         try:
             g_etiket = " · 🖼️ Görsel var" if s.get("gorsel_yolu") else ""
-            self.lbl_aktif_soru.setText(f"<b>Soru {s['soru_no']} ({s['puan']} Puan){g_etiket}</b> — {s['kazanim'][:65]}")
+            self.lbl_aktif_soru.setText(f"<b>Soru {s['soru_no']}{g_etiket}</b>")
+            self.sp_soru_puan.setValue(int(s.get("puan", 10) or 10))
             self.sp_cevap_satir.setValue(int(s.get("cevap_satir", 5) or 5))
+            self.ed_soru_kazanim.setText(s.get("kazanim", ""))
             self.txt_soru_metni.setPlainText(s.get("metin", ""))
             self.txt_cevap_metni.setPlainText(s.get("cevap", ""))
             rub_lines = [f"{r.get('kriter', '')} | {r.get('puan', 0)}" for r in (s.get("rubrik") or [])]
@@ -701,6 +1010,8 @@ class SinavKagidiVeAIStudyoPaneli(QWidget):
         if row >= len(detay):
             return
         s = detay[row]
+        s["puan"] = self.sp_soru_puan.value()
+        s["kazanim"] = self.ed_soru_kazanim.text().strip() or f"Kazanım {s['soru_no']}"
         s["metin"] = self.txt_soru_metni.toPlainText()
         s["cevap"] = self.txt_cevap_metni.toPlainText()
         s["cevap_satir"] = self.sp_cevap_satir.value()
@@ -717,7 +1028,62 @@ class SinavKagidiVeAIStudyoPaneli(QWidget):
                 rubrik.append({"kriter": line.strip(), "puan": s["puan"]})
         if rubrik:
             s["rubrik"] = rubrik
+
+        self._sinav_kazanimlarini_guncelle(sinav, detay)
+        self._soru_liste_satirini_yenile(row, s)
         self.ana.veritabanini_kaydet()
+
+    def _soru_kazanim_sec(self):
+        sinav = self.ana.aktif_sinav()
+        row = self.lst_sorular.currentRow()
+        if not sinav or row < 0:
+            QMessageBox.warning(self, "Uyarı", "Önce soldan bir soru seçin.")
+            return
+        filtre = f"{sinav.get('ders', '')} {sinav.get('sinav_adi', '')}".strip()
+        secilen = ac_meb_kazanim_bankasi_penceresi(self, tekli_secim=True, varsayilan_filtre=filtre)
+        if secilen:
+            self.ed_soru_kazanim.setText(secilen[0])
+
+    def _soru_ekle(self):
+        sinav = self.ana.aktif_sinav()
+        if not sinav:
+            QMessageBox.warning(self, "Uyarı", "Önce bir sınav oluşturun!")
+            return
+        detay = self._soru_detaylarini_senkronla(sinav)
+        yeni_no = len(detay) + 1
+        kalan = max(5, 100 - sum(int(s.get("puan", 0) or 0) for s in detay))
+        if kalan > 25:
+            kalan = 10
+        detay.append({
+            "soru_no": yeni_no,
+            "puan": kalan,
+            "kazanim": f"Kazanım {yeni_no}",
+            "metin": "",
+            "cevap_satir": 5,
+            "gorsel_yolu": "",
+            "cevap": "",
+            "kitap_referans": "",
+            "rubrik": [{"kriter": "Tam ve doğru çözüm", "puan": kalan}],
+        })
+        self._sinav_kazanimlarini_guncelle(sinav, detay)
+        self.ana.veritabanini_kaydet(force=True)
+        self.tazele(secili_satir=len(detay) - 1)
+
+    def _soru_sil(self):
+        sinav = self.ana.aktif_sinav()
+        row = self.lst_sorular.currentRow()
+        if not sinav or row < 0:
+            return
+        detay = self._soru_detaylarini_senkronla(sinav)
+        if len(detay) <= 1:
+            QMessageBox.warning(self, "Uyarı", "Sınavda en az 1 soru bulunmalıdır.")
+            return
+        detay.pop(row)
+        for idx, s in enumerate(detay):
+            s["soru_no"] = idx + 1
+        self._sinav_kazanimlarini_guncelle(sinav, detay)
+        self.ana.veritabanini_kaydet(force=True)
+        self.tazele(secili_satir=max(0, row - 1))
 
     def _soru_gorsel_sec(self):
         sinav = self.ana.aktif_sinav()
@@ -773,17 +1139,68 @@ class SinavKagidiVeAIStudyoPaneli(QWidget):
                     s["kitap_referans"] = str(eslesen.get("kitap_referans", ""))
                     if isinstance(eslesen.get("rubrik"), list) and eslesen["rubrik"]:
                         s["rubrik"] = eslesen["rubrik"]
+                    self._soru_liste_satirini_yenile(idx, s)
             self.ana.veritabanini_kaydet(force=True)
             self._soru_secildi(max(0, self.lst_sorular.currentRow()))
             QMessageBox.information(
                 self, "AI Cevap Anahtarı Hazır 🤖",
                 f"<b>{len(detay)}</b> soru için cevap anahtarı ve puanlama ölçeği üretildi!\n\n"
-                "Lütfen soruları gözden geçirip gerekirse düzenledikten sonra '🖨️ 4'lü Baskı & Müdür Onay Paketi Üret' butonuna basın."
+                "Şimdi '👁️ Baskı Ön İzleme' ile kâğıt düzenini kontrol edebilir, ardından PDF veya Word (.docx) olarak kaydedebilirsiniz."
             )
         except Exception as e:
             QMessageBox.critical(self, "Gemini API Hatası", f"Üretim sırasında hata oluştu:\n{e}")
         finally:
             QApplication.restoreOverrideCursor()
+
+    def baski_onizleme_ac(self):
+        sinav = self.ana.aktif_sinav()
+        if not sinav:
+            QMessageBox.warning(self, "Uyarı", "Önce bir sınav oluşturun!")
+            return
+        self.ana.veritabanini_kaydet(force=True)
+        detay = self._soru_detaylarini_senkronla(sinav)
+
+        def duzen_kaydet(yeni_duzen):
+            sinav["baski_duzeni"] = dict(yeni_duzen)
+            self.ana.veritabanini_kaydet()
+
+        dlg = BaskiOnizlemePenceresi(
+            self,
+            kurum=self.ana.kurum,
+            sinav=sinav,
+            sorular_detay=detay,
+            on_duzen_degisti=duzen_kaydet,
+            on_pdf_kaydet=self.dortlu_baski_paketi_uret,
+            on_word_kaydet=self.word_paketi_uret,
+        )
+        dlg.exec()
+
+    def word_paketi_uret(self):
+        sinav = self.ana.aktif_sinav()
+        if not sinav:
+            QMessageBox.warning(self, "Uyarı", "Önce bir sınav oluşturun!")
+            return
+        self.ana.veritabanini_kaydet(force=True)
+        detay = self._soru_detaylarini_senkronla(sinav)
+        klasor_ad = f"Sinav_Word_Paketi_{dosya_adi_temizle(self.ana.sinav_baslik(sinav))}"
+        hedef = os.path.join(os.path.expanduser("~/Desktop"), klasor_ad)
+        try:
+            sinav_word_paketi_uret(
+                self.ana.kurum, sinav, detay, hedef,
+                duzen_ayarlari=sinav.get("baski_duzeni"),
+            )
+            QMessageBox.information(
+                self, "Düzenlenebilir Word (.docx) Paketi Hazır 📝",
+                f"4 düzenlenebilir Microsoft Word dosyası masaüstünde oluşturuldu:\n\n📁 <b>{klasor_ad}</b>\n\n"
+                "• <b>1_Sinav_Soru_Kitapcigi.docx</b> (Her sorunun üstünde soluk renkte kazanım)\n"
+                "• <b>2_Cevap_Anahtari.docx</b>\n"
+                "• <b>3_Puanlama_Olcegi_Rubrik.docx</b>\n"
+                "• <b>4_Mudur_Onay_ve_Uygunluk_Belgesi.docx</b>\n\n"
+                "Dosyaları Word, Pages, LibreOffice veya Google Docs ile dilediğiniz gibi düzenleyebilirsiniz."
+            )
+            _klasor_ac(hedef)
+        except Exception as e:
+            QMessageBox.critical(self, "Hata", f"Word paketi üretilemedi: {e}")
 
     def dortlu_baski_paketi_uret(self):
         sinav = self.ana.aktif_sinav()
@@ -795,11 +1212,14 @@ class SinavKagidiVeAIStudyoPaneli(QWidget):
         klasor_ad = f"Sinav_Hazirlik_Paketi_{dosya_adi_temizle(self.ana.sinav_baslik(sinav))}"
         hedef = os.path.join(os.path.expanduser("~/Desktop"), klasor_ad)
         try:
-            sinav_hazirlik_paketi_uret(self.ana.kurum, sinav, detay, hedef)
+            sinav_hazirlik_paketi_uret(
+                self.ana.kurum, sinav, detay, hedef,
+                duzen_ayarlari=sinav.get("baski_duzeni"),
+            )
             QMessageBox.information(
                 self, "4'lü Baskı & Müdür Onay Paketi Hazır 🖨️",
                 f"Tüm belgeler düzenli klasörde oluşturuldu:\n\n📁 <b>{klasor_ad}</b>\n\n"
-                "• <b>1_Sinav_Soru_Kitapcigi.pdf</b> (Okul başlığı, puan kutuları, öğretmen adı)\n"
+                "• <b>1_Sinav_Soru_Kitapcigi.pdf</b> (Her sorunun üstünde soluk kazanım, okul başlığı, puan kutuları)\n"
                 "• <b>2_Cevap_Anahtari.pdf</b>\n"
                 "• <b>3_Puanlama_Olcegi_Rubrik.pdf</b>\n"
                 "• <b>4_Mudur_Onay_ve_Uygunluk_Belgesi.pdf</b> (Cevap özetli & UYGUNDUR imzalı)"
@@ -808,7 +1228,7 @@ class SinavKagidiVeAIStudyoPaneli(QWidget):
         except Exception as e:
             QMessageBox.critical(self, "Hata", f"Baskı paketi üretilemedi: {e}")
 
-    def tazele(self):
+    def tazele(self, secili_satir=None):
         # Kitap tablosu + combo
         self.tablo_kitaplar.setRowCount(len(self.kutuphane.kitaplar))
         self.cmb_kaynak_kitap.clear()
@@ -824,14 +1244,17 @@ class SinavKagidiVeAIStudyoPaneli(QWidget):
 
         # Soru listesi
         sinav = self.ana.aktif_sinav()
+        onceki_row = self.lst_sorular.currentRow() if secili_satir is None else secili_satir
         self.lst_sorular.blockSignals(True)
         self.lst_sorular.clear()
         if sinav:
             detay = self._soru_detaylarini_senkronla(sinav)
-            for s in detay:
-                durum_ikon = "✅" if (s.get("metin") and s.get("cevap")) else ("📝" if s.get("metin") else "⏳")
-                self.lst_sorular.addItem(f"{durum_ikon} Soru {s['soru_no']} ({s['puan']}p)")
+            for idx, s in enumerate(detay):
+                self.lst_sorular.addItem("")
+                self._soru_liste_satirini_yenile(idx, s)
+            self._toplam_puan_etiketini_guncelle(detay)
         self.lst_sorular.blockSignals(False)
         if self.lst_sorular.count() > 0:
-            self.lst_sorular.setCurrentRow(0)
-            self._soru_secildi(0)
+            hedef_row = max(0, min(onceki_row, self.lst_sorular.count() - 1))
+            self.lst_sorular.setCurrentRow(hedef_row)
+            self._soru_secildi(hedef_row)
