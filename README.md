@@ -1,26 +1,23 @@
-# Arslanoğlu Group — Mobil Not & MEB Ortak Sınav Sistemi
+# Arslanoğlu Group — Sınav & Mobil Not Yönetim Merkezi (v3)
 
-Öğretmenlerin telefon üzerinden hızlı sınav notu girmesini, bulut üzerinden masaüstü uygulamasına aktarmasını, e-Okul'a güvenli biçimde yüklemesini ve MEB uyumlu Excel/PDF analiz raporları üretmesini sağlayan bütünleşik sistem.
+Her öğretmen için tamamen izole çalışma alanı, sınav bazlı ayrı MEB kazanım tabloları, profesyonel pastel-mat arayüz ve büyük sınıflara dayanıklı e-Okul aktarım motoru sunan bütünleşik masaüstü + mobil not sistemi.
 
-## Bileşenler
+## Öne Çıkan Özellikler (v3)
 
-- **`index.html`** — GitHub Pages üzerinden çalışan mobil web uygulaması (PWA):
-  - **OYSS Sınav Programı Takip** Google E-Tablosu ile çok katmanlı kullanıcı doğrulama + çevrimdışı güvenli önbellek
-  - Çift modlu not girişi: **Soru Bazlı Ortak Sınav** ve **Tek Puanlı Klasik / Seçmeli Sınav**
-  - Öğrenci bazlı **Girdi / Girmedi** işaretleme (`0` puan ile `Girmedi` tam ayrımı)
-  - Özel **Senkronizasyon Oda Kodu** (`?oda=XXXX` QR kod desteği)
-  - Boyut sınırı olmadan (`PUT sync.json`) tek veya **çoklu şube** bulut aktarımı
-  - Fiziksel klavye ve hızlı arama desteği
+- **Tam Kullanıcı İzolasyonu:** Her öğretmen (`OYSS SINAV PROGRAMI TAKİP` Google Tablosu üzerinden doğrulanır) kendi ayrı veritabanı (`~/Desktop/Arslanoglu_Veriler/veritabani_<kullanici>.json`), kendi kurum bilgileri, kendi şube havuzu ve kendi özel senkronizasyon oda koduyla açılır.
+- **Sınav Bazlı Ayrı Kazanım Tabloları:** Her sınav kendi formatına (`Soru Bazlı` veya `Tek Puanlı`), kendi dahil şubelerine, kendi MEB kazanım/puan tablosuna (ve isteğe bağlı şubeye özel kazanımlara) ve kendi notlarına sahiptir.
+- **Sadeleştirilmiş 5 Sekmeli Masaüstü Arayüzü (`sınavsistemi.py`):**
+  1. `🏫 Şubelerim` — e-Okul'dan 1 kez şube/öğrenci ekle, tüm sınavlarda tekrar kullan
+  2. `📝 Sınavlar & Kazanımlar` — Sınav oluştur/çoğalt ve her sınava özel kazanım tablosunu yönet (`EDA'dan Çek` dahil)
+  3. `✏️ Not Girişi` — Hızlı klavye girişi, `Girdi / Girmedi` ve `0` puan ayrımı, anlık başarı yüzdeleri
+  4. `🚀 e-Okul Aktarım` — İç içe tablo korumalı, donmayan asenkron parçalı aktarım motoru + hedef sütun seçici
+  5. `📊 Raporlar` — Canlı KPI özet kartları + resmî imzalı Excel & PDF analiz raporları
+- **Mobil Web Uygulaması (`index.html`, PWA):**
+  - Kullanıcıya özel izole `localStorage` deposu ve çoklu sınav desteği (`sinav_id`)
+  - Boyut sınırsız (`PUT sync.json`) çoklu şube bulut aktarımı ve QR kodla otomatik oda kodu eşleştirme
+  - Arslanoğlu Group logosu ve göz yormayan pastel-mat not uygulaması tasarımı
 
-- **`sınavsistemi.py`** — PyQt6 tabanlı masaüstü yönetim merkezi:
-  - Google E-Tablo üzerinden öğretmen doğrulama ve hızlı tablo erişimi
-  - Şube bazlı MEB kazanım ve soru puanı şablonları + EDA kazanım ayrıştırma sihirbazı
-  - e-Okul metin yapıştırma ile otomatik şube/öğrenci oluşturma
-  - Büyük sınıflarda (40+ öğrenci) donmayı önleyen **asenkron parçalı e-Okul aktarım motoru** (iç içe tablo koruması, sınav sütunu seçici, `Girmedi` yönetimi, canlı ilerleme çubuğu ve eşleşmeyen öğrenci raporu)
-  - Gecikmeli (debounced) otomatik JSON veritabanı kaydı
-  - Resmî imzalı **Excel** ve **PDF** analiz raporları
-
-## Kurulum ve Çalıştırma (Masaüstü)
+## Kurulum (Masaüstü)
 
 ```bash
 pip install PyQt6 openpyxl qrcode[pil]
